@@ -37,3 +37,9 @@ Nhật ký lần chạy có 392 dòng cảnh báo và ghi nhận, trong đó m�
 Phạm vi theo dõi từ giai đoạn này chỉ gồm 20 ngân hàng. Nhật ký tổng thể vẫn được bảo toàn, nhưng bảng audit_20.csv và workbook theo dõi chỉ chứa các ghi nhận thuộc mẫu. Các cảnh báo liên quan đến cùng một vấn đề được tổ chức thành đầu việc: sai lệch phương trình kế toán và ROA được tách riêng; bảy trường tài chính năm 2024 được gom theo ngân hàng; thiếu lnZ-score được xử lý thông qua bổ sung ROA lịch sử và BCTC 2024; LLP được đối chiếu theo ngân hàng–năm. Số đầu việc vì vậy không đồng nhất với số dòng nhật ký.
 
 Vị trí dòng và cột trong workbook nguồn được lưu cùng bản sao nội bộ để tránh nhầm địa chỉ Excel với URL tài liệu. Danh mục sources/ lưu các địa chỉ tra cứu kế thừa; nguồn chi nhánh được giữ riêng, không mặc định là bằng chứng cho chỉ tiêu tài chính. Việc ghi nhận số liệu đã xác minh cần kèm tài liệu, trang, đơn vị và phạm vi báo cáo. Không có giá trị nào được tự động thay thế từ bảng theo dõi.
+
+## 8. Phân tách các giai đoạn đầu ra
+
+Từ phiên bản này, việc chuẩn hóa khóa, ghép nguồn thô, kiểm tra khuyết tật và kiểm toán được xuất thành bốn nhóm sản phẩm độc lập; hồ sơ theo dõi là giai đoạn thứ năm. Mỗi giai đoạn lưu bảng dữ liệu và ghi chú riêng, được thực thi tuần tự trong GitHub Actions. Các thống kê tại mục 1–6 là mốc lịch sử, không thay thế thống kê động ở 00_DOC_TRUOC.md của lần chạy hiện tại.
+
+Giai đoạn ghép thô không tính lại chỉ tiêu. Kiểm tra khuyết tật được thực hiện trên dữ liệu này, bao gồm kiểm tra ngoại lệ IQR theo từng năm, chỉ nhằm phát hiện ứng viên cần xem xét. Engine kiểm toán cũ được giữ nguyên và có phép kiểm tra tương ứng với dữ liệu ghép thô trước khi xuất bảng chỉ tiêu. Mẫu làm việc là 20 ngân hàng. Chưa tiến hành tiền xử lý, xác minh đầy đủ BCTC hoặc hồi quy.

@@ -20,7 +20,7 @@ GDPG và CPI được đối chiếu với chuỗi World Development Indicators 
 
 ## 3. Kết quả thực nghiệm của bước kiểm toán
 
-| Chỉ tiêu | 23 ngân hàng | 20 ngân hàng (dự kiến) |
+| Chỉ tiêu | 23 ngân hàng | 20 ngân hàng |
 |---|---:|---:|
 | Quan sát tối đa | 276 | 240 |
 | Có dòng tài chính | 255 | 222 |
@@ -30,28 +30,35 @@ GDPG và CPI được đối chiếu với chuỗi World Development Indicators 
 | Tính được lnZ-score | 207 | 180 |
 | Có lnZ-score và đủ dữ liệu chi nhánh | 184 | 180 |
 
-Kết quả trên được tính trực tiếp từ hai workbook nguồn bằng Python ngày 13/12/2026 trong môi trường xử lý cục bộ. GitHub Actions chỉ chạy dữ liệu thật khi có hai workbook trong thư mục dữ liệu nguồn. Thông tin nhận diện phiên bản và kết quả tổng hợp được lưu tại [results/2026-12-13/manifest.json](results/2026-12-13/manifest.json) và [NOTE.md](NOTE.md).
+Bảng trên là mốc kiểm toán ngày 13/12/2026, không phải kết quả động. Kết quả cập nhật của mẫu 20 ngân hàng nằm trong artifact của mỗi lần chạy GitHub Actions.
 
-## 4. Cấu trúc dữ liệu và khả năng tái lập
 
-Chương trình chính là [scripts/audit_source.py](scripts/audit_source.py). Hai workbook nguồn được đặt tại data/raw/finance.xlsx và data/raw/branches.xlsx. Chuỗi tham chiếu vĩ mô nằm ở data/reference/macro.csv. Khi dữ liệu được cập nhật, chương trình có thể được thực thi lại bằng Python 3.11 hoặc GitHub Actions.
+## 4. Quy trình và sản phẩm đầu ra
+
+Quy trình được tổ chức thành năm giai đoạn thực thi và một giai đoạn chưa thực hiện. Mỗi giai đoạn có thư mục kết quả, README giải thích và bảng dữ liệu riêng. Chương trình điều phối là [scripts/pipeline_stages.py](scripts/pipeline_stages.py); engine kiểm toán và chương trình theo dõi trước đó vẫn được sử dụng để bảo toàn phương pháp.
+
+| Giai đoạn | Sản phẩm chính | Mục đích |
+|---|---|---|
+| 01_Chuan_hoa | bank_id.csv, finance_*.csv, branches_standardized.csv | Thống nhất Bank_ID và Year, giữ dữ liệu nguồn và công thức |
+| 02_Ghep_du_lieu_goc | panel_raw_20.csv, region_dictionary.csv, source_selection.csv | Ghép nguồn thô trên lưới 240 khóa; chưa tính lại |
+| 03_Khuyet_tat | data_defects_20.csv, defect_summary.csv, missing_by_field.csv, outlier_candidates.csv | Kiểm tra thiếu, trùng, kiểu số, miền giá trị, khác biệt nguồn và ngoại lệ ứng viên |
+| 04_Kiem_toan | panel_20.csv, audit_log_20.csv, audit_summary_20.csv, macro.csv | Kiểm toán số học và phương pháp đo lường; chưa xác minh toàn bộ BCTC |
+| 05_Theo_doi | Theo_doi_xu_ly_20_ngan_hang.xlsx, tasks_20.csv | Quản lý hồ sơ xác minh và liên kết đến nguồn |
+| 06_Tien_xu_ly | README.md | Chưa thực hiện; không xuất dữ liệu hồi quy |
+
+Bảng ghép thô lưu GDPG/CPI gốc và tham chiếu riêng. Dữ liệu chi nhánh ở dạng rộng theo tên vùng nguyên văn và bảng dài riêng biệt; các tên vùng chưa được xác minh không tự đồng nhất. Bước 04 sử dụng engine kiểm toán hiện hữu đọc lại workbook nguồn và kiểm tra sự tương ứng của khóa, dòng nguồn và giá trị lõi với bước 02. Bước 03 chỉ ghi nhận khuyết tật và ứng viên ngoại lệ, không thay đổi dữ liệu.
+
+Các kết quả dành riêng cho mẫu 20 ngân hàng, ngoại trừ bảng macro đối chiếu vĩ mô chung và nhật ký các dòng ngoài phạm vi ở bước 01. Workbook nguồn 23 ngân hàng vẫn được bảo toàn. Không ghép dữ liệu khí hậu, không tự sửa hoặc điền khuyết và không hồi quy.
+
+## 5. Khả năng tái lập và hồ sơ xác minh
+
+GitHub Actions chạy từng giai đoạn theo thứ tự và xuất artifact bank-audit-results. File 00_DOC_TRUOC.md là bản tổng quan lần chạy. Workbook theo dõi có liên kết nội bộ đến bản sao dữ liệu nguồn; các URL BCTC là nguồn tra cứu, chưa được xác minh đến từng trang. Các trường đã xác minh không tự động ghi đè số liệu. Bản theo dõi đã điền có thể đặt tại audit/review.xlsx để giữ tiến độ (xem [audit/README.md](audit/README.md)).
+
+Hai workbook được đặt tại data/raw/finance.xlsx và data/raw/branches.xlsx, chuỗi tham chiếu tại data/reference/macro.csv.
 
 ```bash
-python scripts/audit_source.py --finance data/raw/finance.xlsx --branches data/raw/branches.xlsx --macro data/reference/macro.csv --out outputs
+python -m pip install -r requirements.txt
+python scripts/pipeline_stages.py all
 ```
 
-Các bảng đầu ra gồm panel_all.csv (23 ngân hàng), panel_20.csv (mẫu dự kiến), bank_id.csv (danh mục mã), macro.csv (đối chiếu vĩ mô), branches.csv (chi nhánh), key_audit.csv (khóa ghép), audit_log.csv (nhật ký), summary.csv và manifest.json. Tất cả giá trị tính toán được lưu riêng với số liệu nguồn.
-
-Bước kiểm toán này chưa thay thế việc đối chiếu từng chỉ tiêu với BCTC/BCTN đã công bố. Dữ liệu khí hậu chưa được ghép và chưa có kết quả hồi quy.
-
-## 5. Hồ sơ xử lý và truy xuất nguồn — mẫu 20 ngân hàng
-
-Sau bước kiểm toán số học, [scripts/build_tracker.py](scripts/build_tracker.py) tự động tạo workbook **Theo_doi_xu_ly_20_ngan_hang.xlsx**. Workbook gồm bảng tổng quan tiến độ, các nhóm đầu việc ưu tiên, tài chính 2024, ROA lịch sử, LLP, chi nhánh và khóa trùng, bảng panel, danh mục nguồn, nhật ký audit và các bản sao dòng dữ liệu đầu vào. Liên kết “Mở dữ liệu” dẫn đến đúng dòng bản sao trong workbook; vị trí và cột Excel gốc vẫn được lưu riêng. Liên kết “Mở nguồn” dẫn đến trang công bố hoặc tài liệu ứng viên; “Tìm theo năm” là phương án tra cứu bổ sung khi đường dẫn không truy cập được. Các đường dẫn này chưa thay thế bằng chứng đã xác minh.
-
-Mỗi đầu việc được định danh bằng Task_ID. Các trường người xử lý, trạng thái, giá trị đã xác minh, URL tài liệu, trang PDF, đơn vị và phạm vi báo cáo cho phép nhóm lưu lại quá trình đối chiếu. Bảng tổng quan tính tiến độ theo trạng thái. Để giữ tiến độ qua lần chạy mới, nhóm có thể đặt workbook đã điền tại audit/review.xlsx; chương trình chỉ kế thừa các trường theo dõi, không tự sửa nguồn hay biến nghiên cứu.
-
-Workbook và các CSV dành riêng cho mẫu 20 (audit_20.csv, branches_20.csv, tasks_20.csv) nằm trong artifact bank-audit-results tại [GitHub Actions](https://github.com/Kiwischan17/Bank-climate-research/actions). Kết quả mới được tính từ dữ liệu đầu vào hiện tại, không phải bản Excel tĩnh. Chi tiết cách bảo toàn hồ sơ tại [audit/README.md](audit/README.md).
-
-```bash
-python scripts/build_tracker.py --out outputs --finance data/raw/finance.xlsx --branches data/raw/branches.xlsx
-```
+Kết quả phân giai đoạn nằm tại outputs/; work/audit/ chứa đầu ra trung gian của engine. Các giai đoạn có thể chạy riêng bằng tên standardize, merge, quality, audit, tracker và index, theo đúng thứ tự. [GitHub Actions](https://github.com/Kiwischan17/Bank-climate-research/actions) lưu kết quả từng lần chạy.

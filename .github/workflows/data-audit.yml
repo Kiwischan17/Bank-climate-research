@@ -9,34 +9,34 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - name: 01 - Checkout
+      - name: Checkout
         uses: actions/checkout@v4
-      - name: 02 - Python
+      - name: Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: 03 - Dependencies
-        run: python -m pip install -r requirements.txt
-      - name: 04 - Kiểm thử
-        run: python -m unittest discover -s tests -v
-      - name: 05 - Kiểm toán dữ liệu
-        shell: bash
+      - name: Kiểm thử chương trình
         run: |
-          mkdir -p outputs
-          if [[ -f data/raw/finance.xlsx && -f data/raw/branches.xlsx ]]; then
-            python scripts/audit_source.py --finance data/raw/finance.xlsx --branches data/raw/branches.xlsx --macro data/reference/macro.csv --out outputs
-            python scripts/build_tracker.py --out outputs --finance data/raw/finance.xlsx --branches data/raw/branches.xlsx
-            cat outputs/summary.csv >> "$GITHUB_STEP_SUMMARY"
-            echo "### Hồ sơ xử lý mẫu 20 ngân hàng" >> "$GITHUB_STEP_SUMMARY"
-            echo "Tải Theo_doi_xu_ly_20_ngan_hang.xlsx trong artifact bank-audit-results. Các liên kết nội bộ mở bản sao dữ liệu gốc; các URL BCTC là nguồn tra cứu chưa xác minh." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Chưa có workbook đầu vào trên GitHub; báo cáo 13/12/2026 là kết quả chạy cục bộ." | tee outputs/RUN_STATUS.md >> "$GITHUB_STEP_SUMMARY"
-            cp results/2026-12-13/summary.csv outputs/local_run_summary.csv
-            cp results/2026-12-13/manifest.json outputs/local_run_manifest.json
-            cp NOTE.md outputs/LOCAL_RUN_NOTE.md
-          fi
-      - name: 06 - Xuất kết quả
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -v
+          test -f data/raw/finance.xlsx && test -f data/raw/branches.xlsx
+      - name: 01 - Chuẩn hóa Bank_ID và Year
+        run: python scripts/pipeline_stages.py standardize
+      - name: 02 - Ghép dữ liệu gốc
+        run: python scripts/pipeline_stages.py merge
+      - name: 03 - Kiểm tra khuyết tật dữ liệu
+        run: python scripts/pipeline_stages.py quality
+      - name: 04 - Kiểm toán dữ liệu
+        run: python scripts/pipeline_stages.py audit
+      - name: 05 - Theo dõi và xác minh
+        run: python scripts/pipeline_stages.py tracker
+      - name: Tổng hợp kết quả và ghi trạng thái bước 06
+        run: |
+          python scripts/pipeline_stages.py index
+          cat outputs/00_DOC_TRUOC.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Xuất kết quả từng giai đoạn
         uses: actions/upload-artifact@v4
         with:
           name: bank-audit-results
           path: outputs/
+          if-no-files-found: error
