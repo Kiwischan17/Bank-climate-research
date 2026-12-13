@@ -1,0 +1,50 @@
+{
+  "execution": "Python local, 2026-12-13; two original workbooks",
+  "summary": [
+    {
+      "Scope": "23 ngân hàng",
+      "Banks": 23,
+      "Panel_rows": 276,
+      "Finance": 255,
+      "Branches": 274,
+      "Matched": 253,
+      "Matched_complete": 225,
+      "lnZ_available": 207,
+      "lnZ_and_branches": 184
+    },
+    {
+      "Scope": "20 ngân hàng (dự kiến)",
+      "Banks": 20,
+      "Panel_rows": 240,
+      "Finance": 222,
+      "Branches": 238,
+      "Matched": 220,
+      "Matched_complete": 220,
+      "lnZ_available": 180,
+      "lnZ_and_branches": 180
+    }
+  ],
+  "issues": {
+    "Đơn vị tiền tệ bổ sung 2024 chưa xác minh; giữ nguyên giá trị gốc": 2,
+    "Trùng khóa trong trang nguồn": 1,
+    "Xác minh tử số LLP là chi phí trong kỳ": 253,
+    "ROA lệch > 0,5 điểm phần trăm": 11,
+    "Lệch phương trình kế toán": 10,
+    "Thiếu hoặc chưa xác minh Assets": 2,
+    "Thiếu hoặc chưa xác minh Provision": 2,
+    "Thiếu hoặc chưa xác minh Loans": 2,
+    "Thiếu hoặc chưa xác minh Liabilities": 2,
+    "Thiếu hoặc chưa xác minh Deposits": 2,
+    "Thiếu hoặc chưa xác minh Equity": 2,
+    "Thiếu hoặc chưa xác minh Profit": 2,
+    "Chưa tính được lnZ trượt 3 năm": 48,
+    "Thiếu dòng tài chính": 21,
+    "Chi nhánh thiếu số hoặc tổng/tỷ trọng chưa hợp lệ": 30,
+    "Thiếu dòng chi nhánh": 2
+  },
+  "sha256": {
+    "Data finance - Ngân hàng các chỉ số (1).xlsx": "b6515da38644b238720269744a35727cb56cba4435c99859e79101b1c47487cf",
+    "CHI NHÁNH NGÂN HÀNG .xlsx": "ea59909de86a41381282673e880bd7cb3d447ae5a73abab0b5a094dc10116eae",
+    "macro.csv": "da88c6b928109489e9060dd2efc1f75dfcc3f1c8193a3d71a60fa384b2cb5810"
+  }
+}
