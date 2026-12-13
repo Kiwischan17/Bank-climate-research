@@ -1,0 +1,37 @@
+name: Data audit
+on:
+  push:
+    branches: [main, data-audit-v1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 01 - Checkout source
+        uses: actions/checkout@v4
+      - name: 02 - Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 03 - Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: 04 - Test Bank_ID and rolling Z
+        run: python -m unittest discover -s tests -v
+      - name: 05 - Audit real workbooks if provided
+        shell: bash
+        run: |
+          if [[ -f data/raw/finance.xlsx && -f data/raw/branches.xlsx ]]; then
+            python scripts/audit.py
+            cat outputs/AUDIT_NOTE.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            mkdir -p outputs
+            echo "Chưa có đủ hai workbook gốc; chỉ chạy kiểm thử code. Upload data/raw/finance.xlsx và data/raw/branches.xlsx." | tee outputs/AUDIT_NOTE.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: 06 - Downloadable audit results
+        uses: actions/upload-artifact@v4
+        with:
+          name: bank-audit-results
+          path: outputs/
+          if-no-files-found: error
