@@ -4,7 +4,7 @@
 
 ## Chạy nhanh trên GitHub
 1. Mở nhánh `data-audit-v1` (hoặc merge PR vào main sau khi duyệt).
-2. Upload hai workbook gốc vào `data/raw/`, đặt tên đúng `finance.xlsx` và `branches.xlsx`. Repo riêng tư; không đưa bảng điểm rèn luyện vào.
+2. Upload hai workbook gốc vào `data/raw/`, đặt tên đúng `finance.xlsx` và `branches.xlsx`.
 3. Vào **Actions → Data audit**. Mỗi lần push vào nhánh sẽ tự kiểm thử; khi đủ hai file, workflow chạy dữ liệu thật. Tải **bank-audit-results** ở mục Artifacts của lần chạy. Có thể chạy thủ công từ main sau khi merge workflow.
 4. Mở `AUDIT_NOTE.md` trong kết quả trước, sau đó kiểm tra CSV/XLSX.
 
