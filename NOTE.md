@@ -1,20 +1,33 @@
-# Nhật ký phương pháp — Giai đoạn 01
+# Ghi chú kết quả kiểm toán dữ liệu — 13/12/2026
 
-Kết quả đối chiếu trước khi đưa code lên GitHub (từ các workbook đã kiểm tra trong cuộc trao đổi): 23 ngân hàng; 255 cặp tài chính gốc, 274 cặp chi nhánh, 253 cặp giao nhau, 225 cặp giao nhau đủ số liệu 8 vùng. Mẫu 24 ngân hàng × 12 năm = 288; danh mục 23 ngân hàng × 12 năm = 276. Các số này là mốc tham chiếu, không phải kết quả chạy GitHub mới.
+## 1. Kết quả và phạm vi mẫu
 
-## Cần xử lý
-- Thiếu tài chính 2024 ở 21 ngân hàng; BID 2024 thiếu nhiều trường.
-- VPB và TCB thiếu dòng chi nhánh 2013.
-- Kiểm tra sai lệch kế toán: BVB 2015; HDB 2014/2015/2020; STB 2014/2015/2016; VCB 2023; MBB 2014; SHBVN 2015. Đây là danh sách cảnh báo trước, không phải kết luận sai BCTC.
-- Đối chiếu lại ROA gốc, nhất là SSB 2013–2020; xác minh chi phí dự phòng; thu thập ROA lịch sử.
-- Xác nhận lại phạm vi mẫu IVB, SHBVN và ngân hàng thứ 24.
-- Đối chiếu phạm vi địa lý phía Bắc trước ghép khí hậu.
+Hai workbook nguồn đã được đọc và xử lý bằng Python. Bảng tài chính có 255 cặp ngân hàng–năm, bảng chi nhánh có 274 cặp. Hai nguồn khớp 253 cặp, trong đó 225 cặp có đủ số liệu định lượng của tám vùng và vượt qua kiểm tra tổng, tỷ trọng.
 
-## Đọc kết quả
-- audit_log.csv: mỗi cảnh báo chứa Bank_ID, Year, dòng nguồn và nội dung. Một quan sát có thể có nhiều cảnh báo.
-- panel.csv: dữ liệu gốc + biến tính lại, giữ ô thiếu; chưa được phê duyệt.
-- key_audit.csv: có dòng tài chính, dòng chi nhánh, đủ 8 vùng; không có nghĩa nguồn đã được xác minh.
-- manifest.json: hash SHA-256 đầu vào giúp nhận biết phiên bản.
-- AUDIT_NOTE.md: tổng hợp tự sinh mỗi lần chạy. Chạy thành công chỉ nghĩa code chạy được, không nghĩa dữ liệu đạt chuẩn nghiên cứu.
+Phương án mẫu 20 ngân hàng loại BVB, PGB và BAOVIETBANK có 240 quan sát mục tiêu, 220 cặp khớp và đủ số liệu chi nhánh. Có 180 cặp đồng thời tính được lnZ-score và có đủ chi nhánh. Đây là phạm vi dự kiến để nhóm xem xét; việc loại ba ngân hàng vì hạn chế dữ liệu có thể ảnh hưởng đến tính đại diện của mẫu. Cột In_Sample_20 ghi nhận phương án này mà không xóa dữ liệu gốc.
 
-Nguồn vĩ mô: https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG?locations=VN ; https://fred.stlouisfed.org/data/FPCPITOTLZGVNM . Snapshot sử dụng lại từ workbook kiểm toán trước; lưu riêng để tái lập.
+## 2. Dữ liệu tài chính
+
+Kiểm tra phương trình kế toán sử dụng ngưỡng sai lệch đồng thời vượt 2 tỷ đồng và 0,1% tổng tài sản (đơn vị Sheet2 tạm quy ước tỷ đồng). Có 10 quan sát vượt ngưỡng trong mẫu 23 ngân hàng và 9 quan sát trong mẫu dự kiến 20 ngân hàng. Các trường hợp cần đối chiếu gồm BVB 2015; HDB 2014, 2015, 2020; STB 2014–2016; VCB 2023; MBB 2014; SHBVN 2015. Đây là dấu hiệu cần xác minh, không phải kết luận rằng BCTC công bố sai.
+
+Có 11 quan sát chênh lệch ROA gốc và ROA tính trên tài sản cuối kỳ trên 0,5 điểm phần trăm: VPB 2015; SSB 2013–2020; NAB 2013; MBB 2020. Cần xem xét định nghĩa ROA, kỳ báo cáo và số liệu lợi nhuận. Sheet1 có một dòng IVB 2023 trùng khóa, không được nhân vào mẫu. Tử số LLP của 253 dòng Sheet2 cần được xác nhận là chi phí dự phòng trong kỳ.
+
+Trong mẫu dự kiến 20 ngân hàng, 18 ngân hàng chưa có dòng tài chính năm 2024. Hai dòng BID và VPB năm 2024 được lưu nguyên văn từ Tổng hợp, chưa đưa các số tiền có dấu phân cách không nhất quán vào công thức tính lại cho đến khi xác minh đơn vị và nguồn BCTC. Không suy đoán đơn vị hoặc thay thế bằng số 0.
+
+## 3. Z-score trượt ba năm
+
+Công thức độ lệch chuẩn ROA toàn giai đoạn trong nguồn không đáp ứng yêu cầu trượt ba năm. Code sử dụng ROA của đúng ba năm liên tiếp trong cùng ngân hàng và CAP tại năm đang xét. Mẫu dự kiến 20 ngân hàng hiện có 180 giá trị lnZ-score, tương ứng 2015–2023. Muốn có giá trị 2013–2014 cần bổ sung ROA 2011–2012; muốn tính năm 2024 cần xác minh và bổ sung BCTC năm 2024. Cửa sổ ngắn chỉ có ba quan sát nên có thể nhạy với ROA bất thường.
+
+## 4. Biến vĩ mô
+
+CPI 2016 trong nguồn là 4,70%, trong khi chuỗi WDI qua FRED là 2,6682%, chênh lệch khoảng −2,032 điểm phần trăm. Có khả năng khác biệt về định nghĩa hoặc thời điểm đo; cần thống nhất lạm phát bình quân năm. GDPG gốc và chuỗi tham chiếu cũng có chênh lệch ở một số năm, có thể do cập nhật số liệu. Bảng macro lưu cả hai chuỗi, không ghi đè nguồn.
+
+Nguồn: [World Bank GDP growth](https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG?locations=VN), [WDI DataBank](https://databank.worldbank.org/id/16dc3d77), [FRED CPI](https://fred.stlouisfed.org/data/FPCPITOTLZGVNM).
+
+## 5. Dữ liệu chi nhánh và điều kiện ghép bảng
+
+VPB và TCB thiếu dòng chi nhánh năm 2013. BVB, PGB và BAOVIETBANK có các năm thiếu số liệu định lượng. Tên Đông Bắc Bộ và Trung du và miền núi phía Bắc được giữ nguyên để tránh đồng nhất hai phạm vi địa lý chưa được xác nhận. Những quan sát đã nội suy trong nguồn vẫn được lưu với ghi chú phương pháp; đủ số liệu không có nghĩa đã đối chiếu từng địa chỉ với BCTN.
+
+## 6. Kết luận
+
+Nhật ký lần chạy có 392 dòng cảnh báo và ghi nhận, trong đó một quan sát có thể xuất hiện nhiều lần. Các kết quả được xem là dữ liệu ứng viên phục vụ kiểm tra nội bộ, chưa phải bộ dữ liệu hồi quy chính thức. Công việc tiếp theo là xác nhận phạm vi mẫu, truy xuất các BCTC nghi vấn, bổ sung năm thiếu và thống nhất phạm vi vùng trước khi ghép dữ liệu khí hậu.
