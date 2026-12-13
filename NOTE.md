@@ -31,3 +31,9 @@ VPB và TCB thiếu dòng chi nhánh năm 2013. BVB, PGB và BAOVIETBANK có cá
 ## 6. Kết luận
 
 Nhật ký lần chạy có 392 dòng cảnh báo và ghi nhận, trong đó một quan sát có thể xuất hiện nhiều lần. Các kết quả được xem là dữ liệu ứng viên phục vụ kiểm tra nội bộ, chưa phải bộ dữ liệu hồi quy chính thức. Công việc tiếp theo là xác nhận phạm vi mẫu, truy xuất các BCTC nghi vấn, bổ sung năm thiếu và thống nhất phạm vi vùng trước khi ghép dữ liệu khí hậu.
+
+## 7. Quản lý các vấn đề cần xác minh — cập nhật mẫu 20 ngân hàng
+
+Phạm vi theo dõi từ giai đoạn này chỉ gồm 20 ngân hàng. Nhật ký tổng thể vẫn được bảo toàn, nhưng bảng audit_20.csv và workbook theo dõi chỉ chứa các ghi nhận thuộc mẫu. Các cảnh báo liên quan đến cùng một vấn đề được tổ chức thành đầu việc: sai lệch phương trình kế toán và ROA được tách riêng; bảy trường tài chính năm 2024 được gom theo ngân hàng; thiếu lnZ-score được xử lý thông qua bổ sung ROA lịch sử và BCTC 2024; LLP được đối chiếu theo ngân hàng–năm. Số đầu việc vì vậy không đồng nhất với số dòng nhật ký.
+
+Vị trí dòng và cột trong workbook nguồn được lưu cùng bản sao nội bộ để tránh nhầm địa chỉ Excel với URL tài liệu. Danh mục sources/ lưu các địa chỉ tra cứu kế thừa; nguồn chi nhánh được giữ riêng, không mặc định là bằng chứng cho chỉ tiêu tài chính. Việc ghi nhận số liệu đã xác minh cần kèm tài liệu, trang, đơn vị và phạm vi báo cáo. Không có giá trị nào được tự động thay thế từ bảng theo dõi.

@@ -4,7 +4,7 @@
 
 Nghiên cứu xem xét mối liên hệ giữa các cú sốc thời tiết cực đoan và sự ổn định tài chính của ngân hàng thương mại Việt Nam trong giai đoạn 2013–2024. Công việc hiện tại tập trung vào chất lượng dữ liệu tài chính và khả năng liên kết với mạng lưới chi nhánh, trước khi đưa dữ liệu khí hậu vào mô hình.
 
-Hai bảng nguồn có chung 23 ngân hàng. Phương án loại VietCapital Bank (BVB), PG Bank (PGB) và BaoVietBank (BAOVIETBANK) được trình bày riêng dưới dạng mẫu dự kiến gồm 20 ngân hàng, chưa phải quyết định chính thức. Dữ liệu của cả 23 ngân hàng vẫn được bảo toàn.
+Hai bảng nguồn có chung 23 ngân hàng. Phạm vi xử lý hiện tại gồm 20 ngân hàng, không bao gồm VietCapital Bank (BVB), PG Bank (PGB) và BaoVietBank (BAOVIETBANK). Dữ liệu gốc của 23 ngân hàng được bảo toàn để truy xuất lịch sử.
 
 ## 2. Phương pháp kiểm toán
 
@@ -43,3 +43,15 @@ python scripts/audit_source.py --finance data/raw/finance.xlsx --branches data/r
 Các bảng đầu ra gồm panel_all.csv (23 ngân hàng), panel_20.csv (mẫu dự kiến), bank_id.csv (danh mục mã), macro.csv (đối chiếu vĩ mô), branches.csv (chi nhánh), key_audit.csv (khóa ghép), audit_log.csv (nhật ký), summary.csv và manifest.json. Tất cả giá trị tính toán được lưu riêng với số liệu nguồn.
 
 Bước kiểm toán này chưa thay thế việc đối chiếu từng chỉ tiêu với BCTC/BCTN đã công bố. Dữ liệu khí hậu chưa được ghép và chưa có kết quả hồi quy.
+
+## 5. Hồ sơ xử lý và truy xuất nguồn — mẫu 20 ngân hàng
+
+Sau bước kiểm toán số học, [scripts/build_tracker.py](scripts/build_tracker.py) tự động tạo workbook **Theo_doi_xu_ly_20_ngan_hang.xlsx**. Workbook gồm bảng tổng quan tiến độ, các nhóm đầu việc ưu tiên, tài chính 2024, ROA lịch sử, LLP, chi nhánh và khóa trùng, bảng panel, danh mục nguồn, nhật ký audit và các bản sao dòng dữ liệu đầu vào. Liên kết “Mở dữ liệu” dẫn đến đúng dòng bản sao trong workbook; vị trí và cột Excel gốc vẫn được lưu riêng. Liên kết “Mở nguồn” dẫn đến trang công bố hoặc tài liệu ứng viên; “Tìm theo năm” là phương án tra cứu bổ sung khi đường dẫn không truy cập được. Các đường dẫn này chưa thay thế bằng chứng đã xác minh.
+
+Mỗi đầu việc được định danh bằng Task_ID. Các trường người xử lý, trạng thái, giá trị đã xác minh, URL tài liệu, trang PDF, đơn vị và phạm vi báo cáo cho phép nhóm lưu lại quá trình đối chiếu. Bảng tổng quan tính tiến độ theo trạng thái. Để giữ tiến độ qua lần chạy mới, nhóm có thể đặt workbook đã điền tại audit/review.xlsx; chương trình chỉ kế thừa các trường theo dõi, không tự sửa nguồn hay biến nghiên cứu.
+
+Workbook và các CSV dành riêng cho mẫu 20 (audit_20.csv, branches_20.csv, tasks_20.csv) nằm trong artifact bank-audit-results tại [GitHub Actions](https://github.com/Kiwischan17/Bank-climate-research/actions). Kết quả mới được tính từ dữ liệu đầu vào hiện tại, không phải bản Excel tĩnh. Chi tiết cách bảo toàn hồ sơ tại [audit/README.md](audit/README.md).
+
+```bash
+python scripts/build_tracker.py --out outputs --finance data/raw/finance.xlsx --branches data/raw/branches.xlsx
+```

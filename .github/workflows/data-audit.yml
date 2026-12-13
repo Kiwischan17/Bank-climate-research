@@ -1,7 +1,7 @@
 name: Data audit
 on:
   push:
-    branches: [main, data-audit-v1]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,7 +25,10 @@ jobs:
           mkdir -p outputs
           if [[ -f data/raw/finance.xlsx && -f data/raw/branches.xlsx ]]; then
             python scripts/audit_source.py --finance data/raw/finance.xlsx --branches data/raw/branches.xlsx --macro data/reference/macro.csv --out outputs
+            python scripts/build_tracker.py --out outputs --finance data/raw/finance.xlsx --branches data/raw/branches.xlsx
             cat outputs/summary.csv >> "$GITHUB_STEP_SUMMARY"
+            echo "### Hồ sơ xử lý mẫu 20 ngân hàng" >> "$GITHUB_STEP_SUMMARY"
+            echo "Tải Theo_doi_xu_ly_20_ngan_hang.xlsx trong artifact bank-audit-results. Các liên kết nội bộ mở bản sao dữ liệu gốc; các URL BCTC là nguồn tra cứu chưa xác minh." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Chưa có workbook đầu vào trên GitHub; báo cáo 13/12/2026 là kết quả chạy cục bộ." | tee outputs/RUN_STATUS.md >> "$GITHUB_STEP_SUMMARY"
             cp results/2026-12-13/summary.csv outputs/local_run_summary.csv
