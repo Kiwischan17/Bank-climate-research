@@ -35,11 +35,11 @@ jobs:
         run: |
           python scripts/pipeline_stages.py index
           cat outputs/00_DOC_TRUOC.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Gom kết quả thành hai file Excel và hồ sơ kỹ thuật
-        run: python scripts/compact_outputs.py --run-id "$GITHUB_RUN_ID" --sha "$GITHUB_SHA"
+      - name: Xuất bốn file bảng trơn và NOTE
+        run: python scripts/plain_delivery.py --run-id "$GITHUB_RUN_ID" --sha "$GITHUB_SHA"
       - name: Xuất bộ kết quả gọn
         uses: actions/upload-artifact@v4
         with:
-          name: Bank-20-${{ github.run_number }}-${{ github.run_id }}
+          name: Bank-20-4files-${{ github.run_number }}-${{ github.run_id }}
           path: delivery/
           if-no-files-found: error
