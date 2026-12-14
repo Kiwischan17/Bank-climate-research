@@ -79,3 +79,6 @@ Chạy cục bộ sau pipeline: `python scripts/compact_outputs.py`. File chính
 
 ## Bản làm việc hiện hành (4 file, thay cho bản gọn trước)
 Artifact tên Bank-20-4files-<số lần chạy>-<mã lần chạy> chứa đúng 01_Ghep_du_lieu.xlsx, 02_Kiem_tra.xlsx, 03_Chi_tiet_tung_buoc.xlsx và 04_NOTE.md. Bảng trơn TNR 13, tiêu đề một hàng. Giá trị số chưa xác minh để trống hoặc giữ ứng viên có nhãn, không thay bằng 0. NOTE nêu chi tiết các vấn đề, phân nhóm chênh nguồn theo dấu hiệu số học và câu chốt hướng xử lý. Chỉ file 02 dùng nhập tiến độ theo Task_ID; lưu tại audit/review.xlsx để giữ tiến độ lần sau. Chạy cục bộ sau pipeline: `python scripts/plain_delivery.py`. Không tự áp dụng số liệu đã xác minh hay chạy mô hình khi chưa đủ dữ liệu khí hậu.
+
+### Sửa trích xuất công thức Excel
+Khôi phục công thức dùng chung theo tọa độ ô chủ/ô đích, giữ nguyên giá trị lưu trong nguồn. Hồ sơ công thức tại `03_Chi_tiet_tung_buoc.xlsx` → `01_Cong_thuc_goc`; bỏ hai cột công thức khỏi `04_Panel_day_du`, vẫn giữ toàn bộ chỉ tiêu gốc/tính lại. Kiểm tra không còn công thức trống `=` hoặc ô Excel kiểu lỗi/công thức hoạt động. Không thay đổi công thức tính các biến ứng viên.

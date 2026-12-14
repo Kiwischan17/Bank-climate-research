@@ -80,6 +80,7 @@ def verified_save(wb,p,expected=None):
         for row in s.iter_rows():
             for c in row:
                 assert c.data_type not in ('e','f'),(s.title,c.coordinate,c.value)
+                assert c.value != '=',(s.title,c.coordinate,'Công thức trích xuất rỗng')
                 assert not (isinstance(c.value,float) and not math.isfinite(c.value))
     chk.close()
 
@@ -193,7 +194,15 @@ def build(root,delivery,run_id,sha):
       ('02_Ghep_tho',s2/'panel_raw_20.csv'),('02_Chon_nguon',s2/'source_selection.csv'),('02_Do_phu',s2/'key_coverage.csv'),
       ('03_Thieu_theo_bien',s3/'missing_by_field.csv'),('03_Thong_ke',s3/'defect_summary.csv'),
       ('04_Panel_day_du',s4/'panel_20.csv'),('04_Macro',s4/'macro.csv'),('04_Thong_ke',s4/'audit_summary_20.csv')]:
-        dump(wb,name,read(path))
+        records=read(path)
+        if name=='04_Panel_day_du':
+            records=[{k:v for k,v in r.items() if not k.endswith('_formula_original')} for r in records]
+        dump(wb,name,records)
+    formula_rows=read(s1/'source_formulas.csv')
+    assert formula_rows and all(r['Formula'].strip() not in ('','=') for r in formula_rows)
+    panel_check=wb['04_Panel_day_du']
+    assert not any(str(c.value).endswith('_formula_original') for c in panel_check[1])
+    print(f'Công thức nguồn: {len(formula_rows)} dòng; không có dấu = đơn lẻ; chỉ lưu trong hồ sơ công thức.',flush=True)
     definition=[['Bank_ID','Mã ngân hàng','Khóa cấp ngân hàng–năm'],['Year','Năm','2013–2024'],*[[h,f,'Ứng viên, xem công thức và điều kiện trong NOTE; số tiền chưa xác minh đầy đủ đơn vị'] for f,h,_ in fields],*[[h,f,'Tên vùng gốc; ô trống không đồng nghĩa bằng 0'] for f,h,_ in bc]]
     write_sheet(wb,'Tu_dien_bang_ghep',['Cột','Tên kỹ thuật','Ghi chú'],definition)
     verified_save(wb,delivery/'03_Chi_tiet_tung_buoc.xlsx',{'02_Ghep_tho':240,'04_Panel_day_du':240,'01_Chi_nhanh':len(branch)})
@@ -210,7 +219,7 @@ Phạm vi: 20 ngân hàng, 2013–2024. Các file là kết quả kiểm toán, 
 ## 1. Đọc đúng bốn file
 - 01_Ghep_du_lieu.xlsx: Panel_20, 240 khóa ngân hàng–năm, chỉ tiêu tài chính ứng viên và số lượng/tỷ trọng theo tên vùng gốc; Theo_vung, {len(branch)} dòng vùng. Không hồi quy trên bảng vùng.
 - 02_Kiem_tra.xlsx: Can_xac_minh có {len(tasks)} đầu việc; điền Người xử lý, Trạng thái, Giá trị đã xác minh, URL BCTC/BCTN, Trang PDF, Đơn vị, Phạm vi báo cáo, Ghi chú. Can_chot ghi các quyết định phương pháp. Các trang khác là bằng chứng, không phải tất cả đều là lỗi.
-- 03_Chi_tiet_tung_buoc.xlsx: hồ sơ nguồn, công thức gốc dưới dạng văn bản, ghép thô, độ phủ, kiểm toán, vĩ mô và từ điển.
+- 03_Chi_tiet_tung_buoc.xlsx: hồ sơ nguồn, công thức gốc đã khôi phục tham chiếu dùng chung dưới dạng văn bản tại 01_Cong_thuc_goc (không trộn vào 04_Panel_day_du), ghép thô, độ phủ, kiểm toán, vĩ mô và từ điển.
 - 04_NOTE.md: tài liệu quyết định này. Không sửa trực tiếp các cột ứng viên trong file ghép; nhập giá trị có chứng cứ vào file kiểm tra trước. Nếu đưa file kiểm tra đã điền vào audit/review.xlsx, Task_ID và trường tiến độ của chương trình cũ được giữ; việc áp dụng số liệu đã xác minh cần bước cập nhật nguồn có kiểm soát.
 
 ## 2. Tình trạng hiện tại

@@ -1,8 +1,9 @@
-"""Kiểm toán dữ liệu nguồn, không ghi đè BCTC. Python 3.11+, thư viện chuẩn."""
+"""Kiểm toán dữ liệu nguồn, không ghi đè BCTC. Python 3.11+, openpyxl để khôi phục công thức dùng chung."""
 import argparse, csv, hashlib, json, math, re, statistics, zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
 from xml.etree import ElementTree as ET
+from openpyxl.formula.translate import Translator
 
 NS='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 REL='{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'
@@ -24,7 +25,17 @@ def read(path,sheet):
         sh=next(s for s in ET.fromstring(z.read('xl/workbook.xml')).find(NS+'sheets') if s.get('name')==sheet)
         rel=next(r for r in ET.fromstring(z.read('xl/_rels/workbook.xml.rels')) if r.get('Id')==sh.get(REL+'id'))
         target=rel.get('Target'); target=target.lstrip('/') if target.startswith('/') else 'xl/'+target
-        for row in ET.fromstring(z.read(target)).find(NS+'sheetData'):
+        sheetdata=ET.fromstring(z.read(target)).find(NS+'sheetData')
+        # Công thức shared chỉ chứa biểu thức ở ô chủ; những ô khác có si.
+        # Đọc trước toàn bộ ô chủ để không phụ thuộc thứ tự xuất hiện trong XML.
+        masters={}
+        for c in sheetdata.iter(NS+'c'):
+            f=c.find(NS+'f')
+            if f is not None and f.get('t')=='shared' and f.text:
+                si=f.get('si')
+                if si is None: raise ValueError(f'{sheet}!{c.get("r")}: shared formula thiếu si')
+                masters[si]=(c.get('r'),'='+f.text)
+        for row in sheetdata:
             d={}
             for c in row:
                 v=c.find(NS+'v'); v=v.text if v is not None else None; typ=c.get('t')
@@ -35,7 +46,24 @@ def read(path,sheet):
                     except ValueError: pass
                 col=re.sub(r'\d','',c.get('r')); d[col]=v
                 f=c.find(NS+'f')
-                if f is not None: d[col+'_formula']='='+str(f.text or '')
+                if f is not None:
+                    addr=c.get('r')
+                    if f.text:
+                        formula='='+f.text
+                    elif f.get('t')=='shared':
+                        si=f.get('si')
+                        if si not in masters:
+                            raise ValueError(f'{sheet}!{addr}: không tìm được ô chủ của shared formula si={si}')
+                        origin,expression=masters[si]
+                        formula=Translator(expression,origin=origin).translate_formula(addr)
+                    elif f.get('t')=='dataTable':
+                        # Data table không có biểu thức độc lập; không tạo công thức giả "=".
+                        formula=f'[Công thức bảng dữ liệu Excel; {dict(f.attrib)}]'
+                    else:
+                        raise ValueError(f'{sheet}!{addr}: công thức không có biểu thức')
+                    # Bỏ tiền tố tương thích của riêng hàm STDEV.S khi trình bày văn bản.
+                    # Không sửa workbook nguồn hoặc giá trị đã lưu.
+                    d[col+'_formula']=formula.replace('_xlfn.STDEV.S(', 'STDEV.S(')
             yield int(row.get('r')),d
 
 def key(d):
