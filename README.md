@@ -62,3 +62,17 @@ python scripts/pipeline_stages.py all
 ```
 
 Kết quả phân giai đoạn nằm tại outputs/; work/audit/ chứa đầu ra trung gian của engine. Các giai đoạn có thể chạy riêng bằng tên standardize, merge, quality, audit, tracker và index, theo đúng thứ tự. [GitHub Actions](https://github.com/Kiwischan17/Bank-climate-research/actions) lưu kết quả từng lần chạy.
+
+## 6. Bộ kết quả gọn dành cho nhóm
+
+Mỗi lần chạy tạo một artifact có tên **Bank-20-<số lần chạy>-<mã lần chạy>**, gồm đúng ba file:
+
+| File | Vai trò |
+|---|---|
+| 01_Du_lieu_20_ngan_hang.xlsx | Workbook chính: tổng quan, mã NH, ghép thô, khuyết tật, panel kiểm toán 240 dòng có số lượng và tỷ trọng theo tên vùng, nhật ký kiểm toán, bảng dài theo vùng, từ điển cột. |
+| 02_Theo_doi_xac_minh.xlsx | Hồ sơ nhóm điền kết quả xác minh; giữ liên kết và Task_ID của phiên bản trước. |
+| 03_Chi_tiet_ky_thuat.zip | CSV và README chi tiết theo các bước 01–06; chỉ mở khi cần truy xuất hoặc lập trình. |
+
+Bản trình bày do [scripts/compact_outputs.py](scripts/compact_outputs.py) tạo từ đầu ra của pipeline, không thay đổi phương pháp, dữ liệu gốc hay giá trị kiểm toán. Bảng chính giữ một dòng ngân hàng–năm; bảng vùng giữ các dòng thực có, chỉ tiêu tài chính lặp để tham chiếu, không dùng các dòng vùng như quan sát hồi quy độc lập. Tên vùng được ghi nguyên văn; Đông Bắc Bộ và Trung du và miền núi phía Bắc chưa được đồng nhất. Chênh lệch số học giữa hai trang nguồn chưa được phân loại; không xem đó là số lỗi.
+
+Chạy cục bộ sau pipeline: `python scripts/compact_outputs.py`. File chính nằm trong delivery/. Các tên artifact cũ ở mục trước chỉ là lịch sử.
