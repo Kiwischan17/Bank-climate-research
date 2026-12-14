@@ -142,7 +142,7 @@ def build(root,delivery,run_id,sha):
         spec('Region_rows','Số dòng vùng',INT,15,'Số dòng vùng ghi trong nguồn','Kiểm tra'),
         spec('Audit_count','Ghi nhận kiểm toán',INT,18,'Số ghi nhận, không phải số lỗi','Kiểm tra'),
         spec('Balance_Gap','Chênh lệch kế toán',MONEY,22,'Tài sản − Nợ − Vốn chủ','Kiểm tra'),
-        spec('Source','Vị trí BCTC nhập gốc',width=22,meaning='Trang/dòng workbook tài chính','Kiểm tra'),
+        spec('Source','Vị trí BCTC nhập gốc',width=22,meaning='Trang/dòng workbook tài chính',group='Kiểm tra'),
         spec('SD_ROA_3Y','SD ROA trượt 3 năm',PCT,20,'Độ lệch chuẩn mẫu t−2,t−1,t','Căn cứ lnZ'),
         spec('Z_score_3Y','Z-score 3 năm',NUMBER,20,'(ROA + CAP)/SD','Căn cứ lnZ'),
         spec('ROA_t_2','ROA t−2',PCT,18,'ROA tính lại hai năm trước','Căn cứ lnZ'),
