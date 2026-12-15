@@ -118,7 +118,8 @@ def main():
              f'- {n_complete} dòng đủ biến tài chính chính; lnZ chính {counts["lnZ"]} dòng, hai phương án lnZ độ vững {counts["lnZ_end"]}/{counts["lnZ_source"]} dòng. Chưa ghép khí hậu, chưa phải mẫu hồi quy.',
              '- ROA bình quân và SD mẫu trượt ba năm: lnZ chính từ 2016; thiếu dữ liệu 2024. LLP tính lại đồng nhất dự phòng/tài sản; 11 dòng OCB sai công thức nguồn được sửa bằng phép chia này.',
              '- Tử số LLP chưa xác nhận là chi phí hay số dư, giữ nhãn proxy. Nếu là số dư thì diễn giải kênh dự phòng tồn lượng, không gọi là chi phí phát sinh.',
-             '- VPB 2024 ×1000 theo SIZE/CG; BID 2024 bỏ dấu phân nhóm hàng nghìn; đơn vị giả định tỷ đồng. Giữ nguồn có chênh lệch kế toán, không điền thiếu hoặc winsorize.',
+             '- VPB 2024 ×1000 theo SIZE/CG; BID 2024 bỏ dấu phân nhóm hàng nghìn; đơn vị giả định tỷ đồng. Giữ nguồn có chênh lệch kế toán, ngoại trừ VPB 2015 đã hiệu chỉnh từ BCTC hợp nhất kiểm toán, không điền thiếu hoặc winsorize.',
+             '- VPB 2015: Assets 193876.428, Equity 13388.922, Liabilities 180487.506 tỷ đồng; hiệu chỉnh có căn cứ, giữ dữ liệu gốc. Nguồn: https://www.vpbank.com.vn/-/media/vpbank-latest/5nha-dau-tu/dai-hoi-co-dong/nam-2016/thong-tin-dai-hoi-dong-co-dong-thuong-nien-vpbank-2016/bao-cao-thuong-nien-nam-2015.pdf (tr. 60–61).',
              '- Hai biến khí hậu chưa có dữ liệu; phạm vi vùng phải thống nhất trước khi ghép.','',
              '## Tái lập','',
              'Xem README.md. Mã build_finance_full.py dùng lại finance_available.py và build_final.py, kiểm tra các biến mô hình/độ vững khớp bảng final.']

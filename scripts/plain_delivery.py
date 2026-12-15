@@ -236,7 +236,7 @@ Phạm vi: 19 ngân hàng, 2013–2024. Các file là kết quả kiểm toán, 
 | Đầu việc nguồn | {len(tasks)} |
 | Quan sát đã xác minh đầy đủ để hồi quy khí hậu | 0 |
 
-Có 180 dòng ứng viên tài chính và mạng lưới trong 2015–2023, KHÔNG đồng nghĩa 180 dòng đủ điều kiện chạy mô hình khí hậu. Chưa có bộ mưa/hạn vùng–năm trong đầu ra; chưa xác minh LLP/NPL, BCTC và địa giới. Ô trống trong cột số là thiếu/chưa xác minh, không phải lỗi Excel và không phải 0. Số 0 ghi trong nguồn được giữ. Không có công thức Excel hoạt động trong các file đầu ra; các giá trị được tính bằng pipeline và xuất snapshot. Định dạng mơ hồ giữ nguyên ở hồ sơ chi tiết, không đưa vào cột số ứng viên.
+Có {ready} dòng ứng viên tài chính và mạng lưới trong 2015–2023, KHÔNG đồng nghĩa {ready} dòng đủ điều kiện chạy mô hình khí hậu. Chưa có bộ mưa/hạn vùng–năm trong đầu ra; chưa xác minh LLP/NPL, BCTC và địa giới. Ô trống trong cột số là thiếu/chưa xác minh, không phải lỗi Excel và không phải 0. Số 0 ghi trong nguồn được giữ. Không có công thức Excel hoạt động trong các file đầu ra; các giá trị được tính bằng pipeline và xuất snapshot. Định dạng mơ hồ giữ nguyên ở hồ sơ chi tiết, không đưa vào cột số ứng viên.
 
 ## 3. Việc cần xử lý ngay – theo thứ tự
 ### A. Chốt phạm vi và nguồn tài chính

@@ -13,7 +13,7 @@ from audit_source import read, key
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = ['Chưa xử lý','Đang xử lý','Đã xác minh','Không áp dụng']
-TASK_SHEETS = ['01_Uu_tien','02_BCTC_1924','03_ROA_lich_su','04_LLP','05_Chi_nhanh_va_trung']
+TASK_SHEETS = ['01_Uu_tien','02_BCTC_2024','03_ROA_lich_su','04_LLP','05_Chi_nhanh_va_trung']
 HEAD = ['Task_ID','Mã NH','Năm','Ưu tiên','Nội dung','Vị trí Excel gốc','Cột Excel gốc','Giá trị gốc / sai lệch','Giá trị đối chiếu','Mở dữ liệu gốc','Mở nguồn tra cứu','URL tra cứu','Loại nguồn','Tìm theo năm','Người xử lý','Trạng thái','Giá trị đã xác minh','URL BCTC/BCTN đã xác minh','Trang PDF','Đơn vị','Phạm vi báo cáo','Ghi chú xử lý']
 EDIT = HEAD[14:]
 MONEY = {'Assets':'Tổng tài sản','Provision':'Dự phòng','Loans':'Dư nợ','Liabilities':'Nợ phải trả','Deposits':'Tiền gửi KH','Equity':'Vốn chủ sở hữu','Profit':'LNST'}
@@ -76,7 +76,9 @@ def build(out,finance,branches,review=None):
     br=[r for r in rows(out/'branches.csv') if r['In_Sample_19']=='1']
     portal={r['Bank_ID']:r for r in rows(ROOT/'sources/portals.csv')}
     annual={(r['Bank_ID'],int(r['Year'])):r for r in rows(ROOT/'sources/year_links.csv')}
-    assert set(banks)==set(portal), 'Danh mục nguồn không khớp mẫu'
+    assert set(banks)<=set(portal), 'Thiếu danh mục nguồn cho mẫu'
+    portal={b:portal[b] for b in banks}
+    annual={k:v for k,v in annual.items() if k[0] in banks}
     refs=defaultdict(list)
     for r in br:
         for u in re.findall(r'https?://[^\s;,<>]+',r.get('Source','') or ''):
@@ -155,7 +157,7 @@ def build(out,finance,branches,review=None):
     for b in banks:
         r=keys[b,2024]; src=r.get('Source','')
         if r.get('Finance_present')!='1' or any(not r.get(k) for k in MONEY):
-            task('02_BCTC_1924',b,2024,'FIN24','3 - Bổ sung','Bổ sung/xác minh 7 chỉ tiêu BCTC, NPL và đơn vị; sử dụng báo cáo hợp nhất kiểm toán nếu có.',src,'R–X' if src.startswith('Tổng hợp!') else '',r.get('Assets_original'))
+            task('02_BCTC_2024',b,2024,'FIN24','3 - Bổ sung','Bổ sung/xác minh 7 chỉ tiêu BCTC, NPL và đơn vị; sử dụng báo cáo hợp nhất kiểm toán nếu có.',src,'R–X' if src.startswith('Tổng hợp!') else '',r.get('Assets_original'))
         for y in [2011,2012]:
             task('03_ROA_lich_su',b,y,'HIST','3 - Bổ sung','Thu thập LNST và tài sản cuối kỳ để tính ROA lịch sử; ghi rõ đơn vị.', '', '')
     for name,ws in tasksheets.items():
@@ -226,7 +228,7 @@ def build(out,finance,branches,review=None):
     assert check['01_Uu_tien']['J2'].hyperlink.location
     assert http(check['01_Uu_tien']['K2'].hyperlink.target)
     assert check['01_Uu_tien']['N2'].hyperlink.target.startswith('https://')
-    assert check['06_Du_lieu'].max_row==241
+    assert check['06_Du_lieu'].max_row==len(p)+1
     assert check['08_Audit_19'].max_row==len(log)+1
     check.close()
     for fname,records,fields in [('audit_19.csv',log,list(log[0])),('branches_19.csv',br,list(br[0])),('tasks_19.csv',[r for s in TASK_SHEETS for r in tasks[s]],HEAD)]:

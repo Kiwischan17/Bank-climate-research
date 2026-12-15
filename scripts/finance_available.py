@@ -5,6 +5,10 @@ from collections import Counter
 from openpyxl import load_workbook
 from plain_delivery import read,num,write_sheet,verified_save,PCT,DEC,MONEY
 
+# BCTC hợp nhất đã kiểm toán VPBank 2015, BCĐKT tr. 60–61, triệu đồng / 1000.
+VPB2015_SOURCE="https://www.vpbank.com.vn/-/media/vpbank-latest/5nha-dau-tu/dai-hoi-co-dong/nam-2016/thong-tin-dai-hoi-dong-co-dong-thuong-nien-vpbank-2016/bao-cao-thuong-nien-nam-2015.pdf"
+VPB2015_CORRECTION={'Assets':193876.428,'Equity':13388.922,'Liabilities':180487.506}
+
 def ratio(a,b):
     return a/b if a is not None and b is not None and b>0 else None
 
@@ -33,6 +37,10 @@ def calculate(raw):
                 if prev and all(v is not None for v in vals.values()) and vals['Assets']>0 and size is not None and cg is not None and prev['Loans'] and abs(math.log(vals['Assets']*1000)-size)<.02 and abs(vals['Loans']*1000/prev['Loans']-1-cg)<.0001:
                     d.update({f:v*1000 for f,v in vals.items()})
                     d['Unit_note']='VPB 2024: x1000 suy ra từ SIZE và CG gốc; chưa xác minh BCTC'
+        if k==('VPB',2015):
+            assert (d['Assets'],d['Equity'],d['Liabilities'])==(343728,163241,180487), 'Nguồn VPB 2015 đã thay đổi; rà lại bản hiệu chỉnh'
+            d.update(VPB2015_CORRECTION)
+            d['Unit_note']='VPB 2015: hiệu chỉnh Assets, Equity, Liabilities theo BCTC hợp nhất kiểm toán, tr. 60–61; triệu đồng / 1000; giữ cột gốc riêng.'
         data[k]=d
     for (b,y),d in data.items():
         prev=data.get((b,y-1),{})
@@ -112,7 +120,7 @@ def main():
     verified_save(wb,delivery/'03_Chi_tiet_tung_buoc.xlsx',{'So_sanh_Goc_Tinh_lai':228})
     note=delivery/'04_NOTE.md'
     pre=f"""# Quyết định mới: tính trên số liệu sẵn có, không rà soát BCTC
-Bảng sử dụng hiện tại: 01_Ghep_du_lieu.xlsx → Panel_19. Panel_kiem_toan_cu và 02_Kiem_tra.xlsx là hồ sơ kiểm toán trước đó, không phải danh sách bắt buộc rà BCTC. Không tuyên bố dữ liệu đã được xác minh độc lập.
+Ngoại lệ đã xác minh: VPB 2015, tài sản 193876.428; vốn chủ 13388.922; nợ phải trả 180487.506 tỷ đồng, BCTC hợp nhất kiểm toán trang 60–61. Nguồn: {VPB2015_SOURCE}. Giữ nguyên các giá trị gốc; tính lại chuỗi chỉ tiêu liên quan.\nBảng sử dụng hiện tại: 01_Ghep_du_lieu.xlsx → Panel_19. Panel_kiem_toan_cu và 02_Kiem_tra.xlsx là hồ sơ kiểm toán trước đó, không phải danh sách bắt buộc rà BCTC. Không tuyên bố dữ liệu đã được xác minh độc lập.
 - ROA chính = LNST/tài sản bình quân đầu và cuối năm; không trộn ROA gốc vào chuỗi chính. Thiếu 2012 nên ROA chính từ 2014, lnZ từ 2016. SD mẫu trượt 3 năm; CAP = vốn chủ/tài sản cuối năm; lnZ chỉ khi Z dương và SD dương.
 - ROA_end, lnZ_end và ROA_source, lnZ_source là phương án độ vững; lnZ_source vẫn tính SD mới từ ROA gốc, không dùng Z cũ.
 - LLP_proxy = khoản dự phòng sẵn có/dư nợ; chưa xác nhận tử số là chi phí trong kỳ, không gọi là LLP đã xác minh. NPL dùng tỷ lệ có sẵn; SIZE, LDR, CG tính từ số tiền nguồn; GDPG/CPI giữ nguồn tham chiếu. Không điền thiếu, không winsorize.
