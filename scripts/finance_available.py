@@ -4,6 +4,7 @@ from pathlib import Path
 from collections import Counter
 from openpyxl import load_workbook
 from plain_delivery import read,num,write_sheet,verified_save,PCT,DEC,MONEY
+from verified_corrections import apply_verified
 
 # BCTC hợp nhất đã kiểm toán VPBank 2015, BCĐKT tr. 60–61, triệu đồng / 1000.
 VPB2015_SOURCE="https://www.vpbank.com.vn/-/media/vpbank-latest/5nha-dau-tu/dai-hoi-co-dong/nam-2016/thong-tin-dai-hoi-dong-co-dong-thuong-nien-vpbank-2016/bao-cao-thuong-nien-nam-2015.pdf"
@@ -37,10 +38,7 @@ def calculate(raw):
                 if prev and all(v is not None for v in vals.values()) and vals['Assets']>0 and size is not None and cg is not None and prev['Loans'] and abs(math.log(vals['Assets']*1000)-size)<.02 and abs(vals['Loans']*1000/prev['Loans']-1-cg)<.0001:
                     d.update({f:v*1000 for f,v in vals.items()})
                     d['Unit_note']='VPB 2024: x1000 suy ra từ SIZE và CG gốc; chưa xác minh BCTC'
-        if k==('VPB',2015):
-            assert (d['Assets'],d['Equity'],d['Liabilities'])==(343728,163241,180487), 'Nguồn VPB 2015 đã thay đổi; rà lại bản hiệu chỉnh'
-            d.update(VPB2015_CORRECTION)
-            d['Unit_note']='VPB 2015: hiệu chỉnh Assets, Equity, Liabilities theo BCTC hợp nhất kiểm toán, tr. 60–61; triệu đồng / 1000; giữ cột gốc riêng.'
+        apply_verified(d,k)
         data[k]=d
     for (b,y),d in data.items():
         prev=data.get((b,y-1),{})
@@ -48,8 +46,12 @@ def calculate(raw):
         d['ROA_avg']=ratio(d['Profit'],(a+pa)/2 if a is not None and pa is not None and a>0 and pa>0 else None)
         d['ROA_end']=ratio(d['Profit'],a)
         d['ROA_source']=num(d.get('ROA_original'),True)
+        if b=='SSB' and 2013<=y<=2020:
+            assert d['ROA_source'] is not None and abs(d['ROA_source']-ratio(d['Profit'],d['Equity']))<1e-10
+            d['ROA_source']=None
+            d['Unit_note']+='; ROA gốc sai mẫu số (LNST/vốn chủ), không dùng cho độ vững nguồn.'
         d['CAP']=ratio(d['Equity'],a)
-        d['LLP_proxy']=ratio(d['Provision'],d['Loans'])
+        d['LLP_proxy']=ratio(d['Provision'],d['Assets'])
         n=num(d.get('NPL_original'),True)
         d['NPL']=n if n is not None and 0<=n<=1 else None
         d['SIZE']=math.log(a) if a is not None and a>0 else None
@@ -120,10 +122,10 @@ def main():
     verified_save(wb,delivery/'03_Chi_tiet_tung_buoc.xlsx',{'So_sanh_Goc_Tinh_lai':228})
     note=delivery/'04_NOTE.md'
     pre=f"""# Quyết định mới: tính trên số liệu sẵn có, không rà soát BCTC
-Ngoại lệ đã xác minh: VPB 2015, tài sản 193876.428; vốn chủ 13388.922; nợ phải trả 180487.506 tỷ đồng, BCTC hợp nhất kiểm toán trang 60–61. Nguồn: {VPB2015_SOURCE}. Giữ nguyên các giá trị gốc; tính lại chuỗi chỉ tiêu liên quan.\nBảng sử dụng hiện tại: 01_Ghep_du_lieu.xlsx → Panel_19. Panel_kiem_toan_cu và 02_Kiem_tra.xlsx là hồ sơ kiểm toán trước đó, không phải danh sách bắt buộc rà BCTC. Không tuyên bố dữ liệu đã được xác minh độc lập.
+Hiệu chỉnh có nguồn: VPB 2015, HDB 2014–2015/2020, MBB 2014/2022–2023, STB 2014–2016 và VCB 2023; xem Nhat_ky_hieu_chinh trong workbook tài chính đầy đủ. ROA nguồn SSB 2013–2020 sai mẫu số nên loại khỏi độ vững nguồn. Giữ nguyên các giá trị gốc; tính lại chuỗi chỉ tiêu liên quan.\nBảng sử dụng hiện tại: 01_Ghep_du_lieu.xlsx → Panel_19. Panel_kiem_toan_cu và 02_Kiem_tra.xlsx là hồ sơ kiểm toán trước đó, không phải danh sách bắt buộc rà BCTC. Không tuyên bố dữ liệu đã được xác minh độc lập.
 - ROA chính = LNST/tài sản bình quân đầu và cuối năm; không trộn ROA gốc vào chuỗi chính. Thiếu 2012 nên ROA chính từ 2014, lnZ từ 2016. SD mẫu trượt 3 năm; CAP = vốn chủ/tài sản cuối năm; lnZ chỉ khi Z dương và SD dương.
 - ROA_end, lnZ_end và ROA_source, lnZ_source là phương án độ vững; lnZ_source vẫn tính SD mới từ ROA gốc, không dùng Z cũ.
-- LLP_proxy = khoản dự phòng sẵn có/dư nợ; chưa xác nhận tử số là chi phí trong kỳ, không gọi là LLP đã xác minh. NPL dùng tỷ lệ có sẵn; SIZE, LDR, CG tính từ số tiền nguồn; GDPG/CPI giữ nguồn tham chiếu. Không điền thiếu, không winsorize.
+- LLP_proxy = khoản dự phòng sẵn có/tổng tài sản; chưa xác nhận tử số là chi phí trong kỳ, không gọi là LLP đã xác minh. NPL dùng tỷ lệ có sẵn; SIZE, LDR, CG tính từ số tiền nguồn; GDPG/CPI giữ nguồn tham chiếu. Không điền thiếu, không winsorize.
 - VPB 2024: nhân 1000 theo đối chiếu SIZE và CG trong file, không xác minh BCTC. BID 2024: chuẩn hóa dấu phân nhóm hàng nghìn có kiểm tra SIZE. Các năm 2024 còn thiếu không tự điền. Đơn vị Sheet2 giả định tỷ đồng.
 - Số dòng có lnZ chính: {counts['lnZ_avg']}; lnZ dùng ROA cuối kỳ: {counts['lnZ_end']}; lnZ dùng ROA gốc: {counts['lnZ_source']}; LLP đại diện: {counts['LLP_proxy']}; đủ biến tài chính chính: {counts['complete']}; đủ thêm mạng lưới số học: {counts['complete_with_branch']}. Chưa có dữ liệu khí hậu, không phải số dòng sẵn sàng chạy hồi quy.
 - So sánh từng giá trị: 03_Chi_tiet_tung_buoc.xlsx → So_sanh_Goc_Tinh_lai. Giữ nguyên số liệu nguồn và chênh lệch đã ghi nhận.

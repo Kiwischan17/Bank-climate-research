@@ -5,6 +5,7 @@ from openpyxl import Workbook,load_workbook
 from openpyxl.styles import Alignment
 from build_final import model_rows,key,fingerprint
 from finance_available import calculate
+from verified_corrections import audit_rows,AUDIT_HEADER,CORRECTIONS
 from plain_delivery import read,num,write_sheet,verified_save,PCT,DEC,MONEY
 
 MODEL=['Bank_ID','Year','lnZ','LLP_TA_proxy','SIZE','LDR','CG','NPL','GDPG','CPI']
@@ -15,7 +16,7 @@ FULL=MODEL+ROB+PART+MONEY_FIELDS+['Finance_Source','Unit_note']
 ORIG=['Bank_ID','Year','Finance_Source','Bank_Name_original']+[f+'_original' for f in 'NPL LDR Z SIZE Big4 Bank_Age Leverage LLP CG CAR NIM CIR ROE ROA DEPTA CAP Equity_Loans Loans_Assets Assets Provision Loans Liabilities Deposits Equity Profit CPI GDPG SD Operating_Expense Total_Income P_E Exchange'.split()]
 DEFS=[
 ('lnZ','Phụ thuộc chính','ln[(ROA_avg + CAP)/SD_avg]; SD>0, Z>0.','Đúng hướng đo lường ổn định ngân hàng; SD 3 năm theo thuyết minh.'),
-('LLP_TA_proxy','Trung gian chính','Provision / Assets cuối năm; tính lại toàn mẫu.','Chuẩn hóa theo quy mô ngân hàng; tử số chưa xác nhận là chi phí hay số dư.'),
+('LLP_TA_proxy','Trung gian chính','Provision / Assets cuối năm; tính lại toàn mẫu.','Mục tiêu đo số dư dự phòng cho vay/tài sản (LLR); chưa xác minh toàn mẫu, không diễn giải là chi phí.'),
 ('SIZE','Kiểm soát','ln(Assets); giả định tỷ đồng.','Quy mô ngân hàng.'),
 ('LDR','Kiểm soát','Loans / Deposits.','Cấu trúc cho vay và huy động.'),
 ('CG','Kiểm soát','Loans_t / Loans_(t−1) − 1.','Tăng trưởng danh mục tín dụng.'),
@@ -30,7 +31,7 @@ DEFS=[
 ('SD_avg','Thành phần lnZ','SD mẫu của ROA_avg tại t−2, t−1, t.','Đo biến động lợi nhuận theo thời gian.'),
 ('Z_avg','Thành phần lnZ','(ROA_avg + CAP) / SD_avg.','Chỉ số trước khi lấy log.'),
 ('ROA_end','Thành phần độ vững','Profit / Assets cuối năm.','Dùng tính lnZ_end.'),
-('ROA_source','Thành phần độ vững','ROA có sẵn trong bảng gốc.','Dùng tính lnZ_source.'),
+('ROA_source','Thành phần độ vững','ROA có sẵn trong bảng gốc, trừ SSB 2013–2020 sai mẫu số.','Dùng tính lnZ_source.'),
 ('Assets','Khoản mục đầu vào','Tổng tài sản cuối kỳ.','SIZE, CAP, ROA, LLP.'),
 ('Liabilities','Khoản mục đầu vào','Tổng nợ phải trả.','Đối chiếu kế toán; không đưa vào hồi quy chính.'),
 ('Equity','Khoản mục đầu vào','Vốn chủ sở hữu cuối kỳ.','CAP.'),
@@ -95,7 +96,17 @@ def main():
         for c in row:c.alignment=Alignment(vertical='center',wrap_text=True)
         ws.row_dimensions[row[0].row].height=48
     args.out.parent.mkdir(parents=True,exist_ok=True)
-    verified_save(wb,args.out,{'Bien_mo_hinh':228,'Tai_chinh_day_du':228,'Goc_tham_chieu':228,'Tu_dien':len(dictionary)})
+    data=calculate(sorted(read(args.root/'02_Ghep_du_lieu_goc/panel_raw_19.csv'),key=key))
+    fixes=audit_rows(data)
+    wsfix=write_sheet(wb,'Nhat_ky_hieu_chinh',AUDIT_HEADER,fixes,widths={'Căn cứ':90,'Nguồn':70,'Chỉ tiêu':25})
+    for row in wsfix.iter_rows(min_row=2):
+        row[7].alignment=Alignment(vertical='center',wrap_text=True)
+        wsfix.row_dimensions[row[0].row].height=42
+    gaps=[(k,d['Balance_Gap']) for k,d in data.items() if d['Balance_Gap'] is not None and d['Assets']>0 and abs(d['Balance_Gap'])>max(2,.001*d['Assets'])]
+    print('BALANCE_REMAINING',gaps,flush=True)
+    assert not gaps, 'Còn lệch cân đối vượt ngưỡng kiểm tra; cần rà lại'
+    print('CORRECTION_CHECK',len(CORRECTIONS),'bank-years; fields/ROA flags',len(fixes),flush=True)
+    verified_save(wb,args.out,{'Nhat_ky_hieu_chinh':len(fixes),'Bien_mo_hinh':228,'Tai_chinh_day_du':228,'Goc_tham_chieu':228,'Tu_dien':len(dictionary)})
     chk=load_workbook(args.out,read_only=True,data_only=True)
     for name in ('Bien_mo_hinh','Tai_chinh_day_du','Goc_tham_chieu'):
         print('FULL_SHA12',name,fingerprint(chk[name].iter_rows(values_only=True)),flush=True)
@@ -103,7 +114,7 @@ def main():
     print('FULL_COUNTS',counts,'FINANCE_COMPLETE',n_complete,flush=True)
     print('FULL_CHECK: 24 chỉ tiêu; mô hình và độ vững khớp DATA FINAL; không có ô lỗi.',flush=True)
     note=['# NOTE – Dữ liệu tài chính đầy đủ (mẫu 19 ngân hàng)','',
-          'Phạm vi: 19 ngân hàng × 12 năm (2013–2024), 228 dòng mục tiêu. Loại SHBVN theo quyết định nhóm, giữ SHB. Chỉ tính từ số liệu sẵn có, không rà soát lại BCTC.','',
+          'Phạm vi: 19 ngân hàng × 12 năm (2013–2024), 228 dòng mục tiêu. Loại SHBVN theo quyết định nhóm, giữ SHB. Tính từ số liệu sẵn có, đối chiếu có mục tiêu các lỗi trọng yếu; không rà soát toàn bộ BCTC.','',
           '## Cấu trúc bộ hồ sơ','',
           '- DATA_FINAL_19_NGAN_HANG.xlsx: bảng mô hình có hai cột khí hậu chờ ghép, độ vững, mạng lưới theo vùng, từ điển.',
           '- DATA_TAI_CHINH_DAY_DU_19_NGAN_HANG.xlsx: Bien_mo_hinh (8 biến tài chính/vĩ mô), Tai_chinh_day_du (24 chỉ tiêu), Goc_tham_chieu (chỉ tiêu nguồn), Tu_dien.',
@@ -117,11 +128,14 @@ def main():
              '- GDPG, CPI quốc gia bị hấp thụ bởi đầy đủ hiệu ứng cố định năm.',
              f'- {n_complete} dòng đủ biến tài chính chính; lnZ chính {counts["lnZ"]} dòng, hai phương án lnZ độ vững {counts["lnZ_end"]}/{counts["lnZ_source"]} dòng. Chưa ghép khí hậu, chưa phải mẫu hồi quy.',
              '- ROA bình quân và SD mẫu trượt ba năm: lnZ chính từ 2016; thiếu dữ liệu 2024. LLP tính lại đồng nhất dự phòng/tài sản; 11 dòng OCB sai công thức nguồn được sửa bằng phép chia này.',
-             '- Tử số LLP chưa xác nhận là chi phí hay số dư, giữ nhãn proxy. Nếu là số dư thì diễn giải kênh dự phòng tồn lượng, không gọi là chi phí phát sinh.',
-             '- VPB 2024 ×1000 theo SIZE/CG; BID 2024 bỏ dấu phân nhóm hàng nghìn; đơn vị giả định tỷ đồng. Giữ nguồn có chênh lệch kế toán, ngoại trừ VPB 2015 đã hiệu chỉnh từ BCTC hợp nhất kiểm toán, không điền thiếu hoặc winsorize.',
+             '- Tử số hướng đến số dư dự phòng cho vay (LLR); chưa xác minh toàn mẫu nên giữ tên LLP_TA_proxy để tương thích. Diễn giải kênh dự phòng tồn lượng, không gọi là chi phí phát sinh; dấu tác động trung gian không được mặc định.',
+             '- VPB 2024 ×1000 theo SIZE/CG; BID 2024 bỏ dấu phân nhóm hàng nghìn; đơn vị giả định tỷ đồng. Hiệu chỉnh có nguồn theo nhật ký; không điền thiếu hoặc winsorize.',
              '- VPB 2015: Assets 193876.428, Equity 13388.922, Liabilities 180487.506 tỷ đồng; hiệu chỉnh có căn cứ, giữ dữ liệu gốc. Nguồn: https://www.vpbank.com.vn/-/media/vpbank-latest/5nha-dau-tu/dai-hoi-co-dong/nam-2016/thong-tin-dai-hoi-dong-co-dong-thuong-nien-vpbank-2016/bao-cao-thuong-nien-nam-2015.pdf (tr. 60–61).',
              '- Hai biến khí hậu chưa có dữ liệu; phạm vi vùng phải thống nhất trước khi ghép.','',
              '## Tái lập','',
              'Xem README.md. Mã build_finance_full.py dùng lại finance_available.py và build_final.py, kiểm tra các biến mô hình/độ vững khớp bảng final.']
+    note += ['', '## Nhật ký hiệu chỉnh có căn cứ', '', '| NH | Năm | Chỉ tiêu | Gốc | Mới | Căn cứ / nguồn |','|---|---:|---|---:|---:|---|']
+    note += [f'| {r[0]} | {r[1]} | {r[3]} | {r[4]} | {r[5] if r[5] is not None else "Thiếu"} | {r[7]} {r[8]} |' for r in fixes]
+    note += ['', 'Chỉ tiêu ROA nguồn SSB sai mẫu số bị loại khỏi phương án độ vững nguồn, không xóa quan sát khỏi mô hình chính. Không còn lệch cân đối vượt ngưỡng 0,1% tài sản hoặc 2 tỷ trong các dòng đủ dữ liệu. NPL/LLP, phạm vi dư nợ và dữ liệu năm 2024 chưa được xác minh toàn bộ; giữ các giới hạn, không khẳng định dữ liệu đã kiểm toán độc lập.']
     (args.out.parent/'NOTE_TAI_CHINH_DAY_DU.md').write_text('\n'.join(note)+'\n',encoding='utf-8')
 if __name__=='__main__':main()
