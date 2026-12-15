@@ -87,12 +87,12 @@ def verified_save(wb,p,expected=None):
 def build(root,delivery,run_id,sha):
     delivery.mkdir(parents=True,exist_ok=True)
     s1=root/'01_Chuan_hoa';s2=root/'02_Ghep_du_lieu_goc';s3=root/'03_Khuyet_tat';s4=root/'04_Kiem_toan';s5=root/'05_Theo_doi'
-    ids=read(s1/'bank_id.csv');raw=read(s2/'panel_raw_20.csv');panel=read(s4/'panel_20.csv');regions=read(s2/'region_dictionary.csv');branch=read(s2/'branch_long_20.csv')
-    defects=read(s3/'data_defects_20.csv');out=read(s3/'outlier_candidates.csv');audit=read(s4/'audit_log_20.csv');tasks=read(s5/'tasks_20.csv');summary=read(s4/'summary_20.csv')[0];macro=read(s4/'macro.csv')
+    ids=read(s1/'bank_id.csv');raw=read(s2/'panel_raw_19.csv');panel=read(s4/'panel_19.csv');regions=read(s2/'region_dictionary.csv');branch=read(s2/'branch_long_19.csv')
+    defects=read(s3/'data_defects_19.csv');out=read(s3/'outlier_candidates.csv');audit=read(s4/'audit_log_19.csv');tasks=read(s5/'tasks_19.csv');summary=read(s4/'summary_19.csv')[0];macro=read(s4/'macro.csv')
     key=lambda r:(r['Bank_ID'],int(r['Year']))
     pr={key(r):r for r in panel};rr={key(r):r for r in raw}
-    assert len(pr)==len(rr)==len(panel)==len(raw)==240 and set(pr)==set(rr)
-    assert len(ids)==20 and len(branch)==len({(*key(r),r['Region']) for r in branch})
+    assert len(pr)==len(rr)==len(panel)==len(raw)==228 and set(pr)==set(rr)
+    assert len(ids)==19 and len(branch)==len({(*key(r),r['Region']) for r in branch})
     bg=defaultdict(list);ag=defaultdict(list)
     for r in branch:bg[key(r)].append(r)
     for r in audit:ag[key(r)].append(r['Issue'])
@@ -142,11 +142,11 @@ def build(root,delivery,run_id,sha):
         rows.append([k[0],k[1],*values,total,*[num(r.get(f),percent=f.endswith('_Weight')) for f,_,_ in bc],int(p['Finance_present']),int(p['Branch_present']),int(p['Branch_complete']),int(complete),len(ag[k]),'; '.join(reason),p['Source']])
     assert ready==int(summary['lnZ_and_branches'])
     wb=Workbook()
-    write_sheet(wb,'Panel_20',head,rows,fmt,{'Ly_do_chua_san_sang':60,'Vi_tri_nguon_tai_chinh':25},first=True)
+    write_sheet(wb,'Panel_19',head,rows,fmt,{'Ly_do_chua_san_sang':60,'Vi_tri_nguon_tai_chinh':25},first=True)
     # Không lặp tài chính ở bảng vùng; dùng khóa để ghép khi có cú sốc khí hậu.
     bh=['Bank_ID','Year','Region','So_diem_giao_dich','Ty_trong','Tong_diem_giao_dich','Vi_tri_Excel','Nguon chi nhánh','Trang_muc']
     write_sheet(wb,'Theo_vung',bh,([r['Bank_ID'],int(r['Year']),r['Region'],num(r['Count']),num(r['Weight'],True),num(r['Total']),r['Source'],r['URL_source'],r.get('Cot_I_Trang/mục phụ lục và thuyết minh')] for r in sorted(branch,key=lambda r:(*key(r),r['Region']))),{'Ty_trong':PCT},{'Region':38,'Nguon chi nhánh':50})
-    verified_save(wb,delivery/'01_Ghep_du_lieu.xlsx',{'Panel_20':240,'Theo_vung':len(branch)})
+    verified_save(wb,delivery/'01_Ghep_du_lieu.xlsx',{'Panel_19':228,'Theo_vung':len(branch)})
     # 02: chỉ file này để xử lý; giữ Task_ID và trường review tương thích.
     wb=Workbook()
     metrics=[('Ngân hàng',len(ids)),('Khóa ngân hàng–năm',len(panel)),('Có tài chính',int(summary['Finance'])),('Có chi nhánh',int(summary['Branches'])),('Có đủ 8 vùng và tài chính',int(summary['Matched_complete'])),('Đủ biến tài chính ứng viên và mạng lưới',ready),('Đủ điều kiện chạy mô hình khí hậu đã xác minh',0),('Ghi nhận kiểm toán',len(audit)),('Đầu việc nguồn hiện có',len(tasks)),('Khuyết tật khác ngoài so sánh nguồn',len(other)),('Ứng viên ngoại lệ IQR',len(out)),*sorted(dc.items())]
@@ -168,7 +168,7 @@ def build(root,delivery,run_id,sha):
     dh=list(diff[0]);write_sheet(wb,'Doi_chieu_nguon',dh,([r[h] for h in dh] for r in sorted(diff,key=lambda r:(r['Nhóm']!='04 - Cần đối chiếu',r['Nhóm'],r['Mã NH'],r['Năm'],r['Chỉ tiêu']))),widths={'Việc cần làm':60,'Vị trí nguồn':32,'Nhóm':32})
     dump(wb,'Ngoai_le_IQR',out)
     decisions=[
-     ('D01','Phạm vi','20 NH, 2013–2024; bổ sung năm 2024 hoặc chốt mẫu không cân bằng có lý do','Chưa chốt dữ liệu'),
+     ('D01','Phạm vi','19 NH, 2013–2024; loại SHBVN, giữ SHB; năm 2024 còn thiếu','Đã chốt phạm vi, chưa chốt xử lý thiếu'),
      ('D02','BCTC','BCTC hợp nhất kiểm toán nếu có; ngân hàng không có báo cáo hợp nhất dùng báo cáo đơn lẻ phù hợp và ghi rõ; đơn vị thống nhất','Chưa xác minh'),
      ('D03','lnZ/ROA/CAP','ROA = LNST/tài sản cuối kỳ; CAP = vốn/tài sản; SD mẫu ROA t−2,t−1,t; log một lần; cần ROA 2011–2012 hoặc bắt đầu 2015','Chờ xác nhận phương pháp'),
      ('D04','LLP/NPL','LLP = chi phí dự phòng rủi ro tín dụng trong kỳ/dư nợ gộp; NPL = nợ nhóm 3–5/dư nợ gộp; không dùng số dư dự phòng thay chi phí','Chưa xác minh'),
@@ -182,7 +182,7 @@ def build(root,delivery,run_id,sha):
     wb=Workbook()
     write_sheet(wb,'00_Cac_buoc',['Bước','Sản phẩm','Trạng thái'],[
       ('01','Mã ngân hàng, bảng tài chính nguồn, công thức gốc, vùng và chi nhánh','Đã chuẩn hóa khóa, không thay giá trị'),
-      ('02','Bảng ghép thô 240 dòng; lựa chọn nguồn và độ phủ khóa','Đã ghép'),
+      ('02','Bảng ghép thô 228 dòng; lựa chọn nguồn và độ phủ khóa','Đã ghép'),
       ('03','Thiếu dữ liệu, nhật ký khuyết tật và chênh nguồn trong 02_Kiem_tra.xlsx','Đã phát hiện, chưa xác minh'),
       ('04','Panel kiểm toán đầy đủ; biến vĩ mô tham chiếu','Đã tính ứng viên'),
       ('05','Đầu việc trong 02_Kiem_tra.xlsx','Chưa xử lý hết'),
@@ -191,9 +191,9 @@ def build(root,delivery,run_id,sha):
       ('01_Ma_NH',s1/'bank_id.csv'),('01_Sheet2',s1/'finance_sheet2.csv'),('01_Tong_hop',s1/'finance_tong_hop.csv'),('01_Sheet1',s1/'finance_sheet1.csv'),
       ('01_Cong_thuc_goc',s1/'source_formulas.csv'),('01_Tu_dien_cot',s1/'column_dictionary.csv'),('01_Khoa_loai',s1/'excluded_or_invalid_keys.csv'),
       ('01_Chi_nhanh',s1/'branches_standardized.csv'),('01_Danh_muc_vung',s2/'region_dictionary.csv'),
-      ('02_Ghep_tho',s2/'panel_raw_20.csv'),('02_Chon_nguon',s2/'source_selection.csv'),('02_Do_phu',s2/'key_coverage.csv'),
+      ('02_Ghep_tho',s2/'panel_raw_19.csv'),('02_Chon_nguon',s2/'source_selection.csv'),('02_Do_phu',s2/'key_coverage.csv'),
       ('03_Thieu_theo_bien',s3/'missing_by_field.csv'),('03_Thong_ke',s3/'defect_summary.csv'),
-      ('04_Panel_day_du',s4/'panel_20.csv'),('04_Macro',s4/'macro.csv'),('04_Thong_ke',s4/'audit_summary_20.csv')]:
+      ('04_Panel_day_du',s4/'panel_19.csv'),('04_Macro',s4/'macro.csv'),('04_Thong_ke',s4/'audit_summary_19.csv')]:
         records=read(path)
         if name=='04_Panel_day_du':
             records=[{k:v for k,v in r.items() if not k.endswith('_formula_original')} for r in records]
@@ -205,7 +205,7 @@ def build(root,delivery,run_id,sha):
     print(f'Công thức nguồn: {len(formula_rows)} dòng; không có dấu = đơn lẻ; chỉ lưu trong hồ sơ công thức.',flush=True)
     definition=[['Bank_ID','Mã ngân hàng','Khóa cấp ngân hàng–năm'],['Year','Năm','2013–2024'],*[[h,f,'Ứng viên, xem công thức và điều kiện trong NOTE; số tiền chưa xác minh đầy đủ đơn vị'] for f,h,_ in fields],*[[h,f,'Tên vùng gốc; ô trống không đồng nghĩa bằng 0'] for f,h,_ in bc]]
     write_sheet(wb,'Tu_dien_bang_ghep',['Cột','Tên kỹ thuật','Ghi chú'],definition)
-    verified_save(wb,delivery/'03_Chi_tiet_tung_buoc.xlsx',{'02_Ghep_tho':240,'04_Panel_day_du':240,'01_Chi_nhanh':len(branch)})
+    verified_save(wb,delivery/'03_Chi_tiet_tung_buoc.xlsx',{'02_Ghep_tho':228,'04_Panel_day_du':228,'01_Chi_nhanh':len(branch)})
     # 04: note dùng để chốt, có con số và hành động cụ thể, không hứa đã xác minh.
     counter=Counter(t['Task_ID'].split(':')[0] for t in tasks)
     roa=[r for r in audit if r['Issue'].startswith('ROA lệch')];bal=[r for r in audit if r['Issue'].startswith('Lệch phương trình')]
@@ -214,10 +214,10 @@ def build(root,delivery,run_id,sha):
     missing24=[p['Bank_ID'] for p in panel if p['Year']=='2024' and p['Finance_present']=='0']
     note=f"""# NOTE – Chốt dữ liệu trước khi chạy mô hình
 Phiên bản GitHub run {run_id}, commit {sha}.
-Phạm vi: 20 ngân hàng, 2013–2024. Các file là kết quả kiểm toán, chưa phải dữ liệu hồi quy đã xác minh.
+Phạm vi: 19 ngân hàng, 2013–2024. Các file là kết quả kiểm toán, chưa phải dữ liệu hồi quy đã xác minh.
 
 ## 1. Đọc đúng bốn file
-- 01_Ghep_du_lieu.xlsx: Panel_20, 240 khóa ngân hàng–năm, chỉ tiêu tài chính ứng viên và số lượng/tỷ trọng theo tên vùng gốc; Theo_vung, {len(branch)} dòng vùng. Không hồi quy trên bảng vùng.
+- 01_Ghep_du_lieu.xlsx: Panel_19, 228 khóa ngân hàng–năm, chỉ tiêu tài chính ứng viên và số lượng/tỷ trọng theo tên vùng gốc; Theo_vung, {len(branch)} dòng vùng. Không hồi quy trên bảng vùng.
 - 02_Kiem_tra.xlsx: Can_xac_minh có {len(tasks)} đầu việc; điền Người xử lý, Trạng thái, Giá trị đã xác minh, URL BCTC/BCTN, Trang PDF, Đơn vị, Phạm vi báo cáo, Ghi chú. Can_chot ghi các quyết định phương pháp. Các trang khác là bằng chứng, không phải tất cả đều là lỗi.
 - 03_Chi_tiet_tung_buoc.xlsx: hồ sơ nguồn, công thức gốc đã khôi phục tham chiếu dùng chung dưới dạng văn bản tại 01_Cong_thuc_goc (không trộn vào 04_Panel_day_du), ghép thô, độ phủ, kiểm toán, vĩ mô và từ điển.
 - 04_NOTE.md: tài liệu quyết định này. Không sửa trực tiếp các cột ứng viên trong file ghép; nhập giá trị có chứng cứ vào file kiểm tra trước. Nếu đưa file kiểm tra đã điền vào audit/review.xlsx, Task_ID và trường tiến độ của chương trình cũ được giữ; việc áp dụng số liệu đã xác minh cần bước cập nhật nguồn có kiểm soát.
@@ -240,7 +240,7 @@ Có 180 dòng ứng viên tài chính và mạng lưới trong 2015–2023, KHÔ
 
 ## 3. Việc cần xử lý ngay – theo thứ tự
 ### A. Chốt phạm vi và nguồn tài chính
-Giữ 20 NH; BVB, PGB, BAOVIETBANK ngoài mẫu. Thiếu 18 dòng tài chính 2024: {', '.join(missing24)}. BID 2024 (Tổng hợp!25) chỉ có chuỗi tài sản 2,760,693 chưa xác nhận định dạng; VPB 2024 (Tổng hợp!13) có số liệu nhưng chưa xác nhận đơn vị. Cả hai chưa được đưa vào các chỉ tiêu tài chính ứng viên. Có {counter['FIN24']} đầu việc FIN24.
+Giữ 19 NH; BVB, PGB, BAOVIETBANK, SHBVN ngoài mẫu. Thiếu 17 dòng tài chính 2024: {', '.join(missing24)}. BID 2024 (Tổng hợp!25) chỉ có chuỗi tài sản 2,760,693 chưa xác nhận định dạng; VPB 2024 (Tổng hợp!13) có số liệu nhưng chưa xác nhận đơn vị. Cả hai chưa được đưa vào các chỉ tiêu tài chính ứng viên. Có {counter['FIN24']} đầu việc FIN24.
 Cần: thu BCTC 2024 đầy đủ, ưu tiên BCTC hợp nhất đã kiểm toán, ghi đơn vị và phạm vi từng báo cáo, đối chiếu số tiền rồi bổ sung. Không tự nhân 1.000 hoặc lấy năm trước. Nếu không thể bổ sung, chốt mẫu không cân bằng hoặc đổi giai đoạn và báo cáo lý do; không tự coi 2024 đủ dữ liệu.
 
 ### B. Sai lệch kế toán ({len(bal)} trường hợp) – ưu tiên cao
@@ -255,7 +255,7 @@ ROA tính lại = LNST / tài sản cuối kỳ (đề xuất cần chốt; ROA 
 |---|---:|---|---:|---:|
 """+'\n'.join(f"| {r['Bank_ID']} | {r['Year']} | {r['Source']} | {100*float(r['Original']):.4f} | {100*float(r['Calculated']):.4f} |" for r in roa)+f"""
 
-lnZ = ln[(ROA_t + CAP_t)/SD_mẫu(ROA_t−2,ROA_t−1,ROA_t)], CAP = vốn chủ/tài sản. Không lấy Z hoặc SD cũ, không log hai lần; SD phải dương và Z phải dương. Có 42 dòng tài chính hiện hữu chưa tính được lnZ: 40 dòng 2013–2014 thiếu lịch sử và 2 dòng 2024 bị chặn. 18 dòng tài chính 2024 chưa tồn tại là vấn đề riêng. {counter['HIST']} đầu việc ROA lịch sử 2011–2012. Nếu muốn tính lnZ cho 2013–2014, thu ROA theo cùng định nghĩa; nếu chấp nhận bắt đầu 2015, ghi rõ mất cửa sổ khởi tạo. CG cần dư nợ năm trước, hiện 2013 chưa có CG tính lại. Muốn giữ 2013 cần thu thêm dư nợ 2012.
+lnZ = ln[(ROA_t + CAP_t)/SD_mẫu(ROA_t−2,ROA_t−1,ROA_t)], CAP = vốn chủ/tài sản. Không lấy Z hoặc SD cũ, không log hai lần; SD phải dương và Z phải dương. Có 40 dòng tài chính hiện hữu chưa tính được lnZ: 38 dòng 2013–2014 thiếu lịch sử và 2 dòng 2024 bị chặn. 17 dòng tài chính 2024 chưa tồn tại là vấn đề riêng. {counter['HIST']} đầu việc ROA lịch sử 2011–2012. Nếu muốn tính lnZ cho 2013–2014, thu ROA theo cùng định nghĩa; nếu chấp nhận bắt đầu 2015, ghi rõ mất cửa sổ khởi tạo. CG cần dư nợ năm trước, hiện 2013 chưa có CG tính lại. Muốn giữ 2013 cần thu thêm dư nợ 2012.
 Sau khi sửa ROA/CAP, tính lại lnZ cho các năm bị ảnh hưởng trong cửa sổ trượt.
 
 ### D. LLP/NPL – không được bỏ qua trước mô hình
@@ -280,13 +280,13 @@ Ngoài chênh nguồn có {len(other)} ghi nhận cấu trúc/định dạng/thi
 
 ### G. Ngoại lệ, vĩ mô và mô hình
 {len(out)} ứng viên IQR (1,5 × IQR theo năm, ít nhất 8 giá trị): không tự loại hay winsorize; quy mô ngân hàng lớn có thể là giá trị thật; kiểm tra số tiền, đơn vị, dấu, tỷ lệ trước khi quyết định. Dữ liệu vĩ mô tham chiếu có GDPG và CPI 2013–2024; lưu bản gốc và bản đối chiếu riêng. CPI 2016 nguồn gốc 4,70% so với tham chiếu khoảng 2,668%; GDPG cũng lệch một số năm. Chốt nguồn/cách đo thống nhất, lưu ngày tải. Tham chiếu lưu trong repository: GDP growth https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG?locations=VN ; CPI https://fred.stlouisfed.org/data/FPCPITOTLZGVNM . Chưa tái xác minh snapshot trong lần xuất này.
-FE ngân hàng + năm: GDPG/CPI chung cho mọi ngân hàng trong cùng năm sẽ bị hấp thụ bởi FE năm; không ước lượng đồng thời hệ số riêng cho chúng với đầy đủ FE năm. Mô hình đề xuất dùng biến khí hậu theo NH–năm, SIZE, LDR, CG; LLP là biến trung gian khi đã xác minh. Cụm sai số theo NH, cân nhắc wild cluster bootstrap do chỉ 20 cụm; phương pháp bổ sung cần đặc tả riêng.
+FE ngân hàng + năm: GDPG/CPI chung cho mọi ngân hàng trong cùng năm sẽ bị hấp thụ bởi FE năm; không ước lượng đồng thời hệ số riêng cho chúng với đầy đủ FE năm. Mô hình đề xuất dùng biến khí hậu theo NH–năm, SIZE, LDR, CG; LLP là biến trung gian khi đã xác minh. Cụm sai số theo NH, cân nhắc wild cluster bootstrap do chỉ 19 cụm; phương pháp bổ sung cần đặc tả riêng.
 
 ## 4. Điều kiện chuyển sang chạy mô hình
 (1) Chốt giai đoạn và nguồn, xác minh số liệu có ảnh hưởng đến biến mô hình. (2) Chốt công thức ROA/CAP/LLP/NPL/CG/lnZ và đơn vị. (3) Có bảng tỉnh–vùng và dữ liệu mưa/hạn vùng–năm với định nghĩa cú sốc, kỳ chuẩn, nguồn, đơn vị; kiểm tra trọng số và độ phủ, không tự ghép 9 tên như 9 vùng độc lập. (4) Tính riêng từng biến tiếp xúc khí hậu = tổng theo vùng của tỷ trọng × cú sốc; kiểm tra độ nhạy trọng số trễ. (5) Ghép về một dòng NH–năm, ghi nhận thiếu, mẫu thực tế và kiểm tra khóa duy nhất, giá trị hữu hạn, miền tỷ lệ và biến không có biến thiên. (6) Chỉ chạy hồi quy sau khi đạt các kiểm tra; có thể chạy thử kỹ thuật trên dữ liệu ứng viên nếu gắn nhãn rõ, không coi là kết quả nghiên cứu.
 
 ## 5. Một câu xác nhận để chốt hướng xử lý
-“Tôi xác nhận phương án giữ 20 ngân hàng, ưu tiên bổ sung 2024 và dữ liệu lịch sử 2011–2012, dùng BCTC kiểm toán cùng phạm vi và đơn vị đã xác minh, tính ROA trên tài sản cuối kỳ và lnZ trượt ba năm, LLP là chi phí dự phòng trong kỳ/dư nợ gộp và NPL là nợ nhóm 3–5/dư nợ gộp, giữ ô thiếu thay vì điền 0, không tự gộp vùng hoặc winsorize, xác minh địa giới và ghép dữ liệu mưa/hạn trước khi chạy FE ngân hàng–năm (GDPG/CPI không ước lượng riêng cùng FE năm); nếu có mục không đồng ý hoặc không đủ nguồn, ghi cụ thể trong Can_chot.”
+“Tôi xác nhận phương án giữ 19 ngân hàng, ưu tiên bổ sung 2024 và dữ liệu lịch sử 2011–2012, dùng BCTC kiểm toán cùng phạm vi và đơn vị đã xác minh, tính ROA trên tài sản cuối kỳ và lnZ trượt ba năm, LLP là chi phí dự phòng trong kỳ/dư nợ gộp và NPL là nợ nhóm 3–5/dư nợ gộp, giữ ô thiếu thay vì điền 0, không tự gộp vùng hoặc winsorize, xác minh địa giới và ghép dữ liệu mưa/hạn trước khi chạy FE ngân hàng–năm (GDPG/CPI không ước lượng riêng cùng FE năm); nếu có mục không đồng ý hoặc không đủ nguồn, ghi cụ thể trong Can_chot.”
 Câu xác nhận là đồng ý quy trình, KHÔNG phải xác nhận các số liệu hay thay thế chứng cứ BCTC. Các mục cần chốt có thể nhập ở trang Can_chot của file 02.
 
 ## 6. Kiểm tra kỹ thuật xuất file
@@ -294,6 +294,6 @@ Ba workbook dùng bảng trơn, một hàng tiêu đề, font Times New Roman 13
 """
     (delivery/'04_NOTE.md').write_text(note,encoding='utf-8')
     assert {p.name for p in delivery.iterdir()}=={'01_Ghep_du_lieu.xlsx','02_Kiem_tra.xlsx','03_Chi_tiet_tung_buoc.xlsx','04_NOTE.md'}
-    print(f'4 file bảng trơn: 240 khóa panel, {len(branch)} dòng vùng, {ready} ứng viên đủ tài chính/mạng lưới, {len(tasks)} đầu việc, {len(diff)} khác biệt phân loại: {dict(dc)}. Không có ô Excel kiểu lỗi/công thức.',flush=True)
+    print(f'4 file bảng trơn: 228 khóa panel, {len(branch)} dòng vùng, {ready} ứng viên đủ tài chính/mạng lưới, {len(tasks)} đầu việc, {len(diff)} khác biệt phân loại: {dict(dc)}. Không có ô Excel kiểu lỗi/công thức.',flush=True)
 if __name__=='__main__':
     ap=argparse.ArgumentParser();ap.add_argument('--root',type=Path,default=Path('outputs'));ap.add_argument('--delivery',type=Path,default=Path('delivery'));ap.add_argument('--run-id',default='local');ap.add_argument('--sha',default='local');a=ap.parse_args();build(a.root,a.delivery,a.run_id,a.sha)

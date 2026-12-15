@@ -8,7 +8,7 @@ from openpyxl.formula.translate import Translator
 NS='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 REL='{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'
 ALIASES={'ACB':'ACB','AGRIBANK':'Agribank|Argibank','BAOVIETBANK':'Bao Viet|BaoVietBank','BID':'BIDV','BVB':'BVB - Viet Capital Bank|VietCapital Bank|BVBank','CTG':'Vietinbank','EIB':'Eximbank','HDB':'HDBank','IVB':'IVB','KLB':'Kien Long Bank|KienLongBank','MBB':'MBbank','NAB':'Nam A|Nam A Bank','OCB':'OCB','PGB':'PG Bank','SHB':'SHB','SHBVN':'SHBVN','SSB':'Seabank','STB':'Sacombank','TCB':'Tech|Techcombank','TPB':'TP Bank','VCB':'Vietcombank','VIB':'VIB','VPB':'VP Bank'}
-EXCLUDE={'BVB','PGB','BAOVIETBANK'}
+EXCLUDE={'BVB','PGB','BAOVIETBANK','SHBVN'}
 def norm(s): return re.sub(r'\s+','',re.sub(r'\([^)]*\)\s*$','',str(s)).strip()).casefold()
 MAP={norm(a):k for k,v in ALIASES.items() for a in [k,*v.split('|')]}
 def num(v):
@@ -76,7 +76,7 @@ def ratio(a,b): return a/b if a is not None and b is not None and b>0 else None
 
 def run(finance,branches,macrofile,out):
     out.mkdir(parents=True,exist_ok=True); logs=[]; fin={}; groups=defaultdict(list); br=[]
-    def flag(b,y,source,issue,old=None,calc=None): logs.append(dict(Bank_ID=b,Year=y,Source=source,Issue=issue,Original=old,Calculated=calc,In_Sample_20=int(b not in EXCLUDE) if b else None))
+    def flag(b,y,source,issue,old=None,calc=None): logs.append(dict(Bank_ID=b,Year=y,Source=source,Issue=issue,Original=old,Calculated=calc,In_Sample_19=int(b not in EXCLUDE) if b else None))
     print('[01/06] Đọc BCTC, kiểm tra mã và dòng trùng',flush=True)
     base={'NPL':'C','LDR':'D','Z':'E','LLP':'J','CG':'K'}
     maps={'Sheet2':dict(ROA='P',CAP='R',Assets='U',Provision='V',Loans='W',Liabilities='X',Deposits='Y',Equity='Z',Profit='AA',CPI='AB',GDPG='AC',SD='AD'),'Tổng hợp':dict(ROA='M',CAP='O',Assets='R',Provision='S',Loans='T',Liabilities='U',Deposits='V',Equity='W',Profit='X',CPI='Y',GDPG='Z',SD='AA')}
@@ -91,7 +91,7 @@ def run(finance,branches,macrofile,out):
             if k in seen: flag(b,y,src,'Trùng khóa trong trang nguồn'); continue
             seen.add(k)
             if sheet=='Sheet1' or (sheet=='Tổng hợp' and (y!=2024 or k in fin)): continue
-            r=dict(Bank_ID=b,Year=y,Source=src,Bank_Name_original=d['A'],In_Sample_20=int(b not in EXCLUDE))
+            r=dict(Bank_ID=b,Year=y,Source=src,Bank_Name_original=d['A'],In_Sample_19=int(b not in EXCLUDE))
             for name,col in {**base,**maps[sheet]}.items(): r[name+'_original']=d.get(col)
             r['SD_formula_original']=d.get(maps[sheet]['SD']+'_formula'); r['LLP_formula_original']=d.get('J_formula')
             for name in money: r[name]=num(r[name+'_original']) if sheet=='Sheet2' else None
@@ -102,7 +102,7 @@ def run(finance,branches,macrofile,out):
         if i==1 or not d.get('A'): continue
         b,y=key(d)
         if b is None or y is None: flag(b,y,f'Chi nhánh!{i}','Khóa không nhận diện',d.get('A')); continue
-        r=dict(Bank_ID=b,Year=y,Region=d.get('C'),Count=num(d.get('D')),Weight=num(d.get('E')),Total=num(d.get('F')),Source_Row=i,Source=d.get('H'),Method=d.get('G'),Confidence=d.get('J'),In_Sample_20=int(b not in EXCLUDE))
+        r=dict(Bank_ID=b,Year=y,Region=d.get('C'),Count=num(d.get('D')),Weight=num(d.get('E')),Total=num(d.get('F')),Source_Row=i,Source=d.get('H'),Method=d.get('G'),Confidence=d.get('J'),In_Sample_19=int(b not in EXCLUDE))
         groups[b,y].append(r); br.append(r)
     print('[03/06] Kiểm tra số học và tính lại chỉ tiêu ứng viên',flush=True)
     for (b,y),r in fin.items():
@@ -130,7 +130,7 @@ def run(finance,branches,macrofile,out):
             vals=sorted({num(r[col+'_original']) for (b,t),r in fin.items() if t==y and num(r[col+'_original']) is not None})
             d[col+'_original_values']='; '.join(map(str,vals)); d[col+'_delta_pp']=(m[col]-vals[0])*100 if len(vals)==1 else None
         mr.append(d)
-    print('[05/06] Đánh giá mẫu 23 ngân hàng và phương án 20 ngân hàng',flush=True)
+    print('[05/06] Đánh giá mẫu 23 ngân hàng và phương án 19 ngân hàng',flush=True)
     panel=[]; keys=[]; banks=sorted({b for b,y in fin})
     for b in banks:
         for y in range(2013,2025):
@@ -141,14 +141,14 @@ def run(finance,branches,macrofile,out):
             if not g: flag(b,y,'Khóa ghép','Thiếu dòng chi nhánh')
             elif not valid: flag(b,y,'Khóa ghép','Chi nhánh thiếu số hoặc tổng/tỷ trọng chưa hợp lệ')
             if k not in fin: flag(b,y,'Khóa ghép','Thiếu dòng tài chính')
-            kr=dict(Bank_ID=b,Year=y,In_Sample_20=int(b not in EXCLUDE),Finance_present=int(k in fin),Branch_present=int(bool(g)),Branch_complete=int(valid),Region_rows=len(g))
+            kr=dict(Bank_ID=b,Year=y,In_Sample_19=int(b not in EXCLUDE),Finance_present=int(k in fin),Branch_present=int(bool(g)),Branch_complete=int(valid),Region_rows=len(g))
             keys.append(kr); panel.append({**kr,**fin.get(k,{}),**macro.get(y,{})})
     print('[06/06] Xuất bảng và báo cáo kiểm toán',flush=True)
     summary=[]
-    for scope,rows in [('23 ngân hàng',keys),('20 ngân hàng (dự kiến)',[k for k in keys if k['In_Sample_20']])]:
+    for scope,rows in [('23 ngân hàng',keys),('19 ngân hàng (dự kiến)',[k for k in keys if k['In_Sample_19']])]:
         ks={(r['Bank_ID'],r['Year']) for r in rows}
         summary.append(dict(Scope=scope,Banks=len({b for b,y in ks}),Panel_rows=len(rows),Finance=sum(r['Finance_present'] for r in rows),Branches=sum(r['Branch_present'] for r in rows),Matched=sum(r['Finance_present']*r['Branch_present'] for r in rows),Matched_complete=sum(r['Finance_present']*r['Branch_complete'] for r in rows),lnZ_available=sum(r.get('lnZ_score') is not None for r in panel if (r['Bank_ID'],r['Year']) in ks),lnZ_and_branches=sum(r.get('lnZ_score') is not None and r['Branch_complete'] for r in panel if (r['Bank_ID'],r['Year']) in ks)))
-    tables={'summary':summary,'bank_id':[dict(Bank_ID=b,In_Sample_20=int(b not in EXCLUDE),Aliases=ALIASES[b]) for b in banks],'panel_all':panel,'panel_20':[r for r in panel if r['In_Sample_20']],'macro':mr,'key_audit':keys,'audit_log':logs,'branches':br}
+    tables={'summary':summary,'bank_id':[dict(Bank_ID=b,In_Sample_19=int(b not in EXCLUDE),Aliases=ALIASES[b]) for b in banks],'panel_all':panel,'panel_19':[r for r in panel if r['In_Sample_19']],'macro':mr,'key_audit':keys,'audit_log':logs,'branches':br}
     for name,rows in tables.items():
         fields=list(dict.fromkeys(k for r in rows for k in r))
         with (out/(name+'.csv')).open('w',encoding='utf-8-sig',newline='') as f:

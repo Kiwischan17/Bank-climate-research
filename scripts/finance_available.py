@@ -62,14 +62,14 @@ def calculate(raw):
 
 def main():
     root=Path('outputs');delivery=Path('delivery')
-    raw=read(root/'02_Ghep_du_lieu_goc/panel_raw_20.csv')
+    raw=read(root/'02_Ghep_du_lieu_goc/panel_raw_19.csv')
     data=calculate(sorted(raw,key=lambda r:(r['Bank_ID'],int(r['Year']))))
-    branch=read(root/'02_Ghep_du_lieu_goc/branch_long_20.csv')
-    old=read(root/'04_Kiem_toan/panel_20.csv')
+    branch=read(root/'02_Ghep_du_lieu_goc/branch_long_19.csv')
+    old=read(root/'04_Kiem_toan/panel_19.csv')
     audit={(r['Bank_ID'],int(r['Year'])):r for r in old}
-    assert len(data)==240
+    assert len(data)==228
     wb=load_workbook(delivery/'01_Ghep_du_lieu.xlsx')
-    oldws=wb['Panel_20'];oldws.title='Panel_kiem_toan_cu'
+    oldws=wb['Panel_19'];oldws.title='Panel_kiem_toan_cu'
     # Giữ số lượng và tỷ trọng vùng ở bảng mới, cùng thứ tự cột như bảng đã xuất.
     oldhead=[c.value for c in oldws[1]]
     bcols=[h for h in oldhead if h=='Tong_diem_giao_dich' or h.startswith(('SL | ','TL | '))]
@@ -91,9 +91,9 @@ def main():
         rows.append([*k,*[d[f] for f in fields],*[oldrows[k][f] for f in bcols],int(complete),int(audit[k]['Branch_complete']),'; '.join(note),d.get('Finance_Source')])
     pct={'ROA_avg','ROA_end','ROA_source','CAP','LLP_proxy','NPL','LDR','CG','GDPG','CPI','SD_avg'}
     fmt={f:PCT if f in pct or f.startswith('TL | ') else MONEY if f in ['Assets','Liabilities','Equity','Profit','Loans','Deposits','Provision'] else DEC for f in fields+bcols}
-    ws=write_sheet(wb,'Panel_20',headers,rows,fmt,{'Ghi_chu_du_lieu':85,'Nguon_tai_chinh':26})
+    ws=write_sheet(wb,'Panel_19',headers,rows,fmt,{'Ghi_chu_du_lieu':85,'Nguon_tai_chinh':26})
     wb.move_sheet(ws,offset=-wb.index(ws));wb.active=0
-    verified_save(wb,delivery/'01_Ghep_du_lieu.xlsx',{'Panel_20':240,'Theo_vung':len(branch)})
+    verified_save(wb,delivery/'01_Ghep_du_lieu.xlsx',{'Panel_19':228,'Theo_vung':len(branch)})
     # So sánh giá trị gốc và các công thức mới trong hồ sơ chi tiết.
     wb=load_workbook(delivery/'03_Chi_tiet_tung_buoc.xlsx')
     h=['Bank_ID','Year','ROA_original','ROA_avg','ROA_end','CAP_original','CAP','SD_original','SD_avg','Z_original','Z_avg','lnZ_original','lnZ_avg','LLP_original','LLP_proxy','NPL_original','NPL','SIZE_original','SIZE','LDR_original','LDR','CG_original','CG','Balance_Gap','Unit_note']
@@ -109,10 +109,10 @@ def main():
         rows.append([*k,*vals])
     f={x:PCT for x in h if x.removesuffix('_original') in pct or x in ['ROA_original','LLP_original']}
     write_sheet(wb,'So_sanh_Goc_Tinh_lai',h,rows,f,{'Unit_note':75})
-    verified_save(wb,delivery/'03_Chi_tiet_tung_buoc.xlsx',{'So_sanh_Goc_Tinh_lai':240})
+    verified_save(wb,delivery/'03_Chi_tiet_tung_buoc.xlsx',{'So_sanh_Goc_Tinh_lai':228})
     note=delivery/'04_NOTE.md'
     pre=f"""# Quyết định mới: tính trên số liệu sẵn có, không rà soát BCTC
-Bảng sử dụng hiện tại: 01_Ghep_du_lieu.xlsx → Panel_20. Panel_kiem_toan_cu và 02_Kiem_tra.xlsx là hồ sơ kiểm toán trước đó, không phải danh sách bắt buộc rà BCTC. Không tuyên bố dữ liệu đã được xác minh độc lập.
+Bảng sử dụng hiện tại: 01_Ghep_du_lieu.xlsx → Panel_19. Panel_kiem_toan_cu và 02_Kiem_tra.xlsx là hồ sơ kiểm toán trước đó, không phải danh sách bắt buộc rà BCTC. Không tuyên bố dữ liệu đã được xác minh độc lập.
 - ROA chính = LNST/tài sản bình quân đầu và cuối năm; không trộn ROA gốc vào chuỗi chính. Thiếu 2012 nên ROA chính từ 2014, lnZ từ 2016. SD mẫu trượt 3 năm; CAP = vốn chủ/tài sản cuối năm; lnZ chỉ khi Z dương và SD dương.
 - ROA_end, lnZ_end và ROA_source, lnZ_source là phương án độ vững; lnZ_source vẫn tính SD mới từ ROA gốc, không dùng Z cũ.
 - LLP_proxy = khoản dự phòng sẵn có/dư nợ; chưa xác nhận tử số là chi phí trong kỳ, không gọi là LLP đã xác minh. NPL dùng tỷ lệ có sẵn; SIZE, LDR, CG tính từ số tiền nguồn; GDPG/CPI giữ nguồn tham chiếu. Không điền thiếu, không winsorize.

@@ -11,7 +11,9 @@ class SourceAuditTests(unittest.TestCase):
         self.assertEqual(key({'A':'SHBVN (SHB)','B':2020}),('SHBVN',2020))
         self.assertEqual(key({'A':'SHB','B':2020}),('SHB',2020))
         self.assertEqual(key({'A':'VietCapital Bank','B':2020}),('BVB',2020))
-        self.assertEqual(len(EXCLUDE),3)
+        self.assertEqual(len(EXCLUDE),4)
+        self.assertIn('SHBVN',EXCLUDE)
+        self.assertNotIn('SHB',EXCLUDE)
     def test_ambiguous_numbers(self):
         self.assertIsNone(num('923.848'))
         self.assertAlmostEqual(num('1.73%'),.0173)

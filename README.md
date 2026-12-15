@@ -106,3 +106,7 @@ python scripts/build_final.py
 ## Bản 18 – Hồ sơ tài chính đầy đủ
 
 Bổ sung [scripts/build_finance_full.py](scripts/build_finance_full.py), không thay đổi công thức v17. Artifact Bank-20-final gồm DATA_FINAL_20_NGAN_HANG.xlsx, DATA_TAI_CHINH_DAY_DU_20_NGAN_HANG.xlsx, NOTE_TAI_CHINH_DAY_DU.md và MA_NGUON_GVHD.zip. Workbook mở rộng gồm 4 sheet: Bien_mo_hinh, Tai_chinh_day_du (24 chỉ tiêu: 6 tài chính + 2 vĩ mô + 3 độ vững + 6 thành phần + 7 đầu vào), Goc_tham_chieu và Tu_dien. Giữ 240 khóa ngân hàng–năm; không điền thiếu. Chạy thêm `python scripts/build_finance_full.py` ngay sau `python scripts/build_final.py`. Kiểm tra tự động từng giá trị mô hình và độ vững với bản final, kiểm số dòng, số cột, ô lỗi và ghi FULL_SHA12. Gói mã nguồn không chứa các workbook nguồn; xem hướng dẫn tái lập phía trên.
+
+## Cập nhật mẫu 19 ngân hàng (quyết định của nhóm)
+
+Từ phiên bản 19, loại mã SHBVN khỏi mẫu phân tích, giữ mã SHB. Các mã loại: BVB, PGB, BAOVIETBANK, SHBVN. Dữ liệu nguồn 23 ngân hàng không bị sửa/xóa. Mẫu mục tiêu 19 × 12 = 228 khóa ngân hàng–năm, 2013–2024. Giữ toàn bộ phương pháp tính v18, không tự sửa VPB 2015, MBB 2022–2023, VCB 2023 hoặc xác nhận bản chất Provision. Các phiên bản 20 ngân hàng nêu trên là lịch sử. Pipeline hiện xuất artifact Bank-19-final và Bank-19-4files, với DATA_FINAL_19_NGAN_HANG.xlsx, DATA_TAI_CHINH_DAY_DU_19_NGAN_HANG.xlsx, NOTE_TAI_CHINH_DAY_DU.md, MA_NGUON_GVHD.zip. Chưa ghép khí hậu; kết quả không phải mẫu hồi quy hoàn chỉnh. Chạy lại cùng lệnh tái lập như trên.

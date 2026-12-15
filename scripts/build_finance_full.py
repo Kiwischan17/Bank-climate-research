@@ -58,11 +58,11 @@ def expanded(raw):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument('--root',type=Path,default=Path('outputs'))
-    ap.add_argument('--out',type=Path,default=Path('final/DATA_TAI_CHINH_DAY_DU_20_NGAN_HANG.xlsx'))
-    ap.add_argument('--final',type=Path,default=Path('final/DATA_FINAL_20_NGAN_HANG.xlsx'))
+    ap.add_argument('--out',type=Path,default=Path('final/DATA_TAI_CHINH_DAY_DU_19_NGAN_HANG.xlsx'))
+    ap.add_argument('--final',type=Path,default=Path('final/DATA_FINAL_19_NGAN_HANG.xlsx'))
     args=ap.parse_args()
-    models,full,original=expanded(read(args.root/'02_Ghep_du_lieu_goc/panel_raw_20.csv'))
-    assert len(models)==len(full)==len(original)==240
+    models,full,original=expanded(read(args.root/'02_Ghep_du_lieu_goc/panel_raw_19.csv'))
+    assert len(models)==len(full)==len(original)==228
     assert len(FULL)-4==24 and len(DEFS)==24
     counts={f:sum(r[i] not in (None,'') for r in full) for i,f in enumerate(FULL)}
     n_complete=sum(all(r[i] is not None for i in (2,3,4,5,6)) for r in models)
@@ -75,12 +75,12 @@ def main():
     ref.close()
     dictionary=[[f,g,formula,counts[f],note] for f,g,formula,note in DEFS]
     dictionary += [
-      ['Bank_ID, Year','Khóa','20 ngân hàng; 2013–2024; 240 dòng.',240,'Một dòng ngân hàng–năm.'],
+      ['Bank_ID, Year','Khóa','19 ngân hàng; 2013–2024; 228 dòng.',228,'Một dòng ngân hàng–năm.'],
       ['Finance_Source, Unit_note','Truy xuất','Vị trí nguồn và giả định đơn vị.',None,'Không phải biến hồi quy.'],
       ['Goc_tham_chieu','Nguồn gốc','Giữ các chỉ tiêu gốc; gồm cả CAR, NIM, CIR, ROE, Big4, Bank_Age, Leverage, P/E…',None,'Chỉ tham khảo; không mặc định đưa vào mô hình.'],
       ['Mẫu chính','Độ phủ',f'{n_complete} dòng đủ lnZ, LLP, SIZE, LDR, CG; chưa ghép khí hậu.',n_complete,'Không phải mẫu hồi quy cuối cùng.'],
       ['Quy ước','Đơn vị','Tỷ lệ lưu dạng thập phân, hiển thị %. Tiền giả định tỷ đồng.',None,'Ô trống = thiếu; không điền 0 hoặc winsorize.'],
-      ['Nguồn dữ liệu','Truy xuất','panel_raw_20.csv do pipeline tạo; cùng phương pháp v17.',None,'https://github.com/Kiwischan17/Bank-climate-research/actions/runs/49494314286'],
+      ['Nguồn dữ liệu','Truy xuất','panel_raw_19.csv do pipeline tạo; giữ phương pháp v17, loại SHBVN.',None,'https://github.com/Kiwischan17/Bank-climate-research/actions'],
       ['GDPG','Nguồn tham chiếu','https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG?locations=VN',None,None],
       ['CPI','Nguồn tham chiếu','https://fred.stlouisfed.org/data/FPCPITOTLZGVNM',None,None],
       ['Hạn chế','Chưa xác minh BCTC','VPB 2024 ×1000 suy ra từ SIZE/CG; BID 2024 bỏ dấu phân nhóm; giữ chênh lệch nguồn.',None,'LLP vẫn là proxy; không tự kết luận tử số.']]
@@ -95,18 +95,18 @@ def main():
         for c in row:c.alignment=Alignment(vertical='center',wrap_text=True)
         ws.row_dimensions[row[0].row].height=48
     args.out.parent.mkdir(parents=True,exist_ok=True)
-    verified_save(wb,args.out,{'Bien_mo_hinh':240,'Tai_chinh_day_du':240,'Goc_tham_chieu':240,'Tu_dien':len(dictionary)})
+    verified_save(wb,args.out,{'Bien_mo_hinh':228,'Tai_chinh_day_du':228,'Goc_tham_chieu':228,'Tu_dien':len(dictionary)})
     chk=load_workbook(args.out,read_only=True,data_only=True)
     for name in ('Bien_mo_hinh','Tai_chinh_day_du','Goc_tham_chieu'):
         print('FULL_SHA12',name,fingerprint(chk[name].iter_rows(values_only=True)),flush=True)
     chk.close()
     print('FULL_COUNTS',counts,'FINANCE_COMPLETE',n_complete,flush=True)
     print('FULL_CHECK: 24 chỉ tiêu; mô hình và độ vững khớp DATA FINAL; không có ô lỗi.',flush=True)
-    note=['# NOTE – Dữ liệu tài chính đầy đủ (bản mở rộng v17)','',
-          'Phạm vi: 20 ngân hàng × 12 năm (2013–2024), 240 dòng mục tiêu. Chỉ tính từ số liệu sẵn có, không rà soát lại BCTC.','',
+    note=['# NOTE – Dữ liệu tài chính đầy đủ (mẫu 19 ngân hàng)','',
+          'Phạm vi: 19 ngân hàng × 12 năm (2013–2024), 228 dòng mục tiêu. Loại SHBVN theo quyết định nhóm, giữ SHB. Chỉ tính từ số liệu sẵn có, không rà soát lại BCTC.','',
           '## Cấu trúc bộ hồ sơ','',
-          '- DATA_FINAL_20_NGAN_HANG.xlsx: bảng mô hình có hai cột khí hậu chờ ghép, độ vững, mạng lưới theo vùng, từ điển.',
-          '- DATA_TAI_CHINH_DAY_DU_20_NGAN_HANG.xlsx: Bien_mo_hinh (8 biến tài chính/vĩ mô), Tai_chinh_day_du (24 chỉ tiêu), Goc_tham_chieu (chỉ tiêu nguồn), Tu_dien.',
+          '- DATA_FINAL_19_NGAN_HANG.xlsx: bảng mô hình có hai cột khí hậu chờ ghép, độ vững, mạng lưới theo vùng, từ điển.',
+          '- DATA_TAI_CHINH_DAY_DU_19_NGAN_HANG.xlsx: Bien_mo_hinh (8 biến tài chính/vĩ mô), Tai_chinh_day_du (24 chỉ tiêu), Goc_tham_chieu (chỉ tiêu nguồn), Tu_dien.',
           '- MA_NGUON_GVHD.zip: mã nguồn, kiểm thử, README. Dữ liệu đầu vào được lưu riêng trong repository; cung cấp quyền truy cập hoặc bản đầu vào được phép chia sẻ để tái lập.','',
           '## 24 chỉ tiêu: công thức, vai trò và độ phủ','',
           '| Biến | Nhóm | Công thức/định nghĩa | Số dòng | Vai trò/lưu ý |','|---|---|---|---:|---|']

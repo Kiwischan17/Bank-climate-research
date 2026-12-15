@@ -26,27 +26,28 @@ def fingerprint(rows):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument('--root',type=Path,default=Path('outputs'))
-    ap.add_argument('--out',type=Path,default=Path('final/DATA_FINAL_20_NGAN_HANG.xlsx'))
+    ap.add_argument('--out',type=Path,default=Path('final/DATA_FINAL_19_NGAN_HANG.xlsx'))
     args=ap.parse_args()
     root=args.root/'02_Ghep_du_lieu_goc'
-    raw=read(root/'panel_raw_20.csv')
+    raw=read(root/'panel_raw_19.csv')
     data=calculate(sorted(raw,key=key))
-    assert len(raw)==len(data)==240
-    assert len({b for b,y in data})==20
+    assert len(raw)==len(data)==228
+    assert len({b for b,y in data})==19
+    assert all(b!='SHBVN' for b,y in data) and any(b=='SHB' for b,y in data)
     rows,rob=model_rows(data)
-    branch=read(root/'branch_long_20.csv')
+    branch=read(root/'branch_long_19.csv')
     regs=[[r['Bank_ID'],int(r['Year']),r['Region'],num(r['Count']),num(r['Weight'],True),num(r['Total']),r['Source'],r['URL_source']] for r in sorted(branch,key=lambda r:(*key(r),r['Region']))]
     assert len(regs)==len({(r[0],r[1],r[2]) for r in regs})
     counts={h:sum(r[j] is not None for r in rows) for j,h in enumerate(HEAD)}
     rc={h:sum(r[j] is not None for r in rob) for j,h in enumerate(ROB)}
     complete=[r for r in rows if all(r[i] is not None for i in (2,5,6,7,8))]
-    aud={key(r):r for r in read(args.root/'04_Kiem_toan/panel_20.csv')}
+    aud={key(r):r for r in read(args.root/'04_Kiem_toan/panel_19.csv')}
     lag_ok=sum(aud.get((r[0],r[1]-1),{}).get('Branch_complete')=='1' for r in complete)
     ocb=[d for (b,y),d in data.items() if b=='OCB' and 2013<=y<=2023]
     bad=sum(d['LLP_original'] not in ('',None) and ratio(d['Loans'],d['Assets']) is not None and abs(num(d['LLP_original'],True)-ratio(d['Loans'],d['Assets']))<.00005 and abs(num(d['LLP_original'],True)-ratio(d['Provision'],d['Assets']))>.001 for d in ocb)
     print('OCB: số dòng LLP gốc khớp dư nợ/tài sản thay vì dự phòng/tài sản:',bad)
     dictrows=[
-      ['Bank_ID, Year','Khóa dữ liệu','Một dòng = một ngân hàng – năm; 20 ngân hàng, 2013–2024, 240 dòng mục tiêu.',len(rows)],
+      ['Bank_ID, Year','Khóa dữ liệu','Một dòng = một ngân hàng – năm; 19 ngân hàng, 2013–2024, 228 dòng mục tiêu; loại SHBVN, giữ SHB.',len(rows)],
       ['lnZ','Phụ thuộc chính (H1, H3)','ln[(ROA_t + CAP_t)/SD(ROA_t−2, ROA_t−1, ROA_t)]. ROA = LNST/tài sản bình quân; CAP = vốn chủ/tài sản cuối kỳ. SD mẫu, 3 năm liên tiếp.',counts['lnZ']],
       ['FloodExposure_lag1','Độc lập (H1–H4)','Tổng tỷ trọng mạng lưới tại vùng × chỉ số mưa cực đoan của vùng, cùng năm t−1. Chưa có dữ liệu khí hậu.',0],
       ['DroughtExposure_lag1','Độc lập (H1–H4)','Tổng tỷ trọng mạng lưới tại vùng × tần suất SPEI-3 < −1 của vùng, cùng năm t−1. Chưa có dữ liệu khí hậu.',0],
@@ -61,7 +62,7 @@ def main():
       ['Theo_vung','Ghép khí hậu','Count: số điểm giao dịch; Weight: tỷ trọng; Total: tổng điểm; Region: tên vùng gốc. Chưa đồng nhất phạm vi Đông Bắc Bộ và Trung du và miền núi phía Bắc; HCM giữ riêng.',len(regs)],
       ['Quy ước lưu trữ','Dữ liệu định lượng','Tỷ lệ lưu dạng thập phân (0,02 = 2%); lnZ/SIZE là log tự nhiên. Ô trống là thiếu, không thay bằng 0; chưa winsorize.',None],
       ['Mẫu tài chính','Số dòng khả dụng',f'{len(complete)} dòng đủ lnZ, LLP_TA_proxy, SIZE, LDR, CG; {lag_ok} dòng đủ thêm mạng lưới t−1 về số học. Chưa ghép khí hậu, chưa phải mẫu hồi quy cuối cùng.',len(complete)],
-      ['Phạm vi năm','Giới hạn dữ liệu','ROA bình quân từ 2014, lnZ chính từ 2016; năm 2024 chỉ VPB đủ tài chính, BID có tài sản/SIZE; 18 ngân hàng còn thiếu tài chính.',None],
+      ['Phạm vi năm','Giới hạn dữ liệu','ROA bình quân từ 2014, lnZ chính từ 2016; năm 2024 chỉ VPB đủ tài chính, BID có tài sản/SIZE; 17 ngân hàng còn thiếu tài chính.',None],
       ['Sửa LLP gốc','Đối chiếu nội bộ',f'{bad} dòng OCB 2013–2023 có LLP gốc bằng dư nợ/tài sản, không phải dự phòng/tài sản; đã dùng phép chia đúng từ đầu vào hiện có.',bad],
       ['Giả định nguồn','Chưa đối chiếu BCTC','VPB 2024 ×1000 theo SIZE/CG gốc; BID 2024 bỏ dấu phân nhóm hàng nghìn. Giữ số gốc dù có chênh lệch cân đối; không rà soát BCTC.',None],
       ['Điều chỉnh thuyết minh','Điều kiện diễn giải','Mẫu số dự phòng chuyển sang tổng tài sản. Nếu tử số là số dư dự phòng, diễn giải kênh dự phòng tồn lượng, không gọi là chi phí phát sinh. Kết quả trung gian chỉ gợi ý cơ chế.',None],

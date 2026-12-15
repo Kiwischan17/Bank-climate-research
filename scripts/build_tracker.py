@@ -1,4 +1,4 @@
-"""Xuất hồ sơ theo dõi kiểm toán 20 ngân hàng; không tự sửa dữ liệu nguồn."""
+"""Xuất hồ sơ theo dõi kiểm toán 19 ngân hàng; không tự sửa dữ liệu nguồn."""
 import argparse, csv, re
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -13,7 +13,7 @@ from audit_source import read, key
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = ['Chưa xử lý','Đang xử lý','Đã xác minh','Không áp dụng']
-TASK_SHEETS = ['01_Uu_tien','02_BCTC_2024','03_ROA_lich_su','04_LLP','05_Chi_nhanh_va_trung']
+TASK_SHEETS = ['01_Uu_tien','02_BCTC_1924','03_ROA_lich_su','04_LLP','05_Chi_nhanh_va_trung']
 HEAD = ['Task_ID','Mã NH','Năm','Ưu tiên','Nội dung','Vị trí Excel gốc','Cột Excel gốc','Giá trị gốc / sai lệch','Giá trị đối chiếu','Mở dữ liệu gốc','Mở nguồn tra cứu','URL tra cứu','Loại nguồn','Tìm theo năm','Người xử lý','Trạng thái','Giá trị đã xác minh','URL BCTC/BCTN đã xác minh','Trang PDF','Đơn vị','Phạm vi báo cáo','Ghi chú xử lý']
 EDIT = HEAD[14:]
 MONEY = {'Assets':'Tổng tài sản','Provision':'Dự phòng','Loans':'Dư nợ','Liabilities':'Nợ phải trả','Deposits':'Tiền gửi KH','Equity':'Vốn chủ sở hữu','Profit':'LNST'}
@@ -68,12 +68,12 @@ def load_review(path):
             if tid: result[tid]={k:row[idx[k]] for k in EDIT if k in idx}
     old.close(); return result
 def build(out,finance,branches,review=None):
-    p=rows(out/'panel_20.csv')
+    p=rows(out/'panel_19.csv')
     keys={(r['Bank_ID'],int(r['Year'])):r for r in p}
     banks=sorted({r['Bank_ID'] for r in p})
-    assert len(banks)==20 and len(keys)==len(p)==240, 'Mẫu không khớp 20 ngân hàng x 12 năm'
-    log=[r for r in rows(out/'audit_log.csv') if r['In_Sample_20']=='1']
-    br=[r for r in rows(out/'branches.csv') if r['In_Sample_20']=='1']
+    assert len(banks)==19 and len(keys)==len(p)==228, 'Mẫu không khớp 19 ngân hàng x 12 năm'
+    log=[r for r in rows(out/'audit_log.csv') if r['In_Sample_19']=='1']
+    br=[r for r in rows(out/'branches.csv') if r['In_Sample_19']=='1']
     portal={r['Bank_ID']:r for r in rows(ROOT/'sources/portals.csv')}
     annual={(r['Bank_ID'],int(r['Year'])):r for r in rows(ROOT/'sources/year_links.csv')}
     assert set(banks)==set(portal), 'Danh mục nguồn không khớp mẫu'
@@ -91,7 +91,7 @@ def build(out,finance,branches,review=None):
     print('[07/09] Lập danh mục nguồn và sao chép dòng gốc để truy xuất nội bộ',flush=True)
     wb=Workbook(); dash=wb.active; dash.title='00_Tong_quan'
     tasksheets={s:wb.create_sheet(s) for s in TASK_SHEETS}
-    data=wb.create_sheet('06_Du_lieu'); sources=wb.create_sheet('07_Danh_muc_nguon'); audit=wb.create_sheet('08_Audit_20')
+    data=wb.create_sheet('06_Du_lieu'); sources=wb.create_sheet('07_Danh_muc_nguon'); audit=wb.create_sheet('08_Audit_19')
     raw_idx={}
     # Bản sao giá trị lưu trong file gốc, giữ địa chỉ ô; công thức gốc ghi dạng văn bản riêng trong panel.
     for original,short in [('Sheet2','09_Nguon_Sheet2'),('Tổng hợp','10_Nguon_Tong_hop'),('Sheet1','11_Nguon_Sheet1')]:
@@ -155,7 +155,7 @@ def build(out,finance,branches,review=None):
     for b in banks:
         r=keys[b,2024]; src=r.get('Source','')
         if r.get('Finance_present')!='1' or any(not r.get(k) for k in MONEY):
-            task('02_BCTC_2024',b,2024,'FIN24','3 - Bổ sung','Bổ sung/xác minh 7 chỉ tiêu BCTC, NPL và đơn vị; sử dụng báo cáo hợp nhất kiểm toán nếu có.',src,'R–X' if src.startswith('Tổng hợp!') else '',r.get('Assets_original'))
+            task('02_BCTC_1924',b,2024,'FIN24','3 - Bổ sung','Bổ sung/xác minh 7 chỉ tiêu BCTC, NPL và đơn vị; sử dụng báo cáo hợp nhất kiểm toán nếu có.',src,'R–X' if src.startswith('Tổng hợp!') else '',r.get('Assets_original'))
         for y in [2011,2012]:
             task('03_ROA_lich_su',b,y,'HIST','3 - Bổ sung','Thu thập LNST và tài sản cuối kỳ để tính ROA lịch sử; ghi rõ đơn vị.', '', '')
     for name,ws in tasksheets.items():
@@ -184,7 +184,7 @@ def build(out,finance,branches,review=None):
     put(audit,ah)
     for r in log:
         b,y=r['Bank_ID'],int(r['Year']); u,typ,_=source(b,y,'chi nhánh' in r['Issue'].lower())
-        put(audit,[val(r[c]) if c in ('Year','Original','Calculated','In_Sample_20') else r[c] for c in log[0]]+['Mở dữ liệu','Mở nguồn',u,typ])
+        put(audit,[val(r[c]) if c in ('Year','Original','Calculated','In_Sample_19') else r[c] for c in log[0]]+['Mở dữ liệu','Mở nguồn',u,typ])
     format_sheet(audit,{3:24,4:56,5:22,6:22,8:20,9:20,10:65,11:40},(4,10,11))
     for row in audit.iter_rows(min_row=2):
         b,y=row[0].value,row[1].value; src=row[2].value
@@ -192,8 +192,8 @@ def build(out,finance,branches,review=None):
             sn,n,_=raw_idx[src]; internal(row[7],sn,n)
         elif (b,y) in panelidx: internal(row[7],data.title,panelidx[b,y]); row[7].value='Mở dòng panel'
         ext(row[8],row[9].value)
-    print('[09/09] Xuất Excel, CSV mẫu 20 và hồ sơ tiến độ',flush=True)
-    dash.append(['THEO DÕI XỬ LÝ DỮ LIỆU – 20 NGÂN HÀNG'])
+    print('[09/09] Xuất Excel, CSV mẫu 19 và hồ sơ tiến độ',flush=True)
+    dash.append(['THEO DÕI XỬ LÝ DỮ LIỆU – 19 NGÂN HÀNG'])
     dash.merge_cells('A1:F1')
     dash.append(['Nhóm công việc','Tổng đầu việc','Chưa xử lý','Đang xử lý','Đã xác minh','Không áp dụng'])
     for s in TASK_SHEETS:
@@ -203,7 +203,7 @@ def build(out,finance,branches,review=None):
     last=dash.max_row; dash.append(['Tổng']+[f'=SUM({get_column_letter(i)}3:{get_column_letter(i)}{last})' for i in range(2,7)])
     dash.append(['Tiến độ xác minh',f'=IFERROR(E{last+1}/(B{last+1}-F{last+1}),0)']); dash.cell(dash.max_row,2).number_format='0.0%'
     dash.append(['Số ghi nhận audit',len(log)])
-    dash.append(['Phạm vi','20 ngân hàng, 2013–2024; ROA lịch sử 2011–2012 là đầu vào bổ sung.'])
+    dash.append(['Phạm vi','19 ngân hàng, 2013–2024; ROA lịch sử 2011–2012 là đầu vào bổ sung.'])
     dash.append(['Nguồn','Liên kết nội bộ mở bản sao dòng gốc. Liên kết web là địa chỉ tra cứu, chưa xác minh từng chỉ tiêu.'])
     dash.append(['Tiến độ','Các ô nền xanh nhạt là trường nhập liệu. Giá trị xác minh không tự ghi đè BCTC.'])
     dash.append(['Bảo toàn','Lưu file theo dõi đã điền; đặt tại audit/review.xlsx trước lần chạy mới nếu muốn giữ tiến độ.'])
@@ -220,19 +220,19 @@ def build(out,finance,branches,review=None):
         dash.merge_cells(start_row=r,start_column=2,end_row=r,end_column=6); dash.row_dimensions[r].height=36
     dash.row_dimensions[1].height=36; dash.row_dimensions[2].height=30
     for r in range(3,3+len(TASK_SHEETS)): internal(dash.cell(r,1),TASK_SHEETS[r-3],1)
-    path=out/'Theo_doi_xu_ly_20_ngan_hang.xlsx'; wb.save(path)
+    path=out/'Theo_doi_xu_ly_19_ngan_hang.xlsx'; wb.save(path)
     # Kiểm tra file đã ghi được, các liên kết là hyperlink thật thay vì chuỗi HYPERLINK.
     check=load_workbook(path)
     assert check['01_Uu_tien']['J2'].hyperlink.location
     assert http(check['01_Uu_tien']['K2'].hyperlink.target)
     assert check['01_Uu_tien']['N2'].hyperlink.target.startswith('https://')
     assert check['06_Du_lieu'].max_row==241
-    assert check['08_Audit_20'].max_row==len(log)+1
+    assert check['08_Audit_19'].max_row==len(log)+1
     check.close()
-    for fname,records,fields in [('audit_20.csv',log,list(log[0])),('branches_20.csv',br,list(br[0])),('tasks_20.csv',[r for s in TASK_SHEETS for r in tasks[s]],HEAD)]:
+    for fname,records,fields in [('audit_19.csv',log,list(log[0])),('branches_19.csv',br,list(br[0])),('tasks_19.csv',[r for s in TASK_SHEETS for r in tasks[s]],HEAD)]:
         with (out/fname).open('w',encoding='utf-8-sig',newline='') as f:
             w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(records)
-    print('Mẫu 20: '+str(len(p))+' dòng panel; '+str(len(log))+' ghi nhận; '+str(len(taskids))+' đầu việc.',flush=True)
+    print('Mẫu 19: '+str(len(p))+' dòng panel; '+str(len(log))+' ghi nhận; '+str(len(taskids))+' đầu việc.',flush=True)
     for s in TASK_SHEETS: print(s+': '+str(len(tasks[s])),flush=True)
     return tasks
 
