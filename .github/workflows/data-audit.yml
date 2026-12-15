@@ -49,6 +49,7 @@ jobs:
       - name: Tạo DATA FINAL theo phương án đã chốt
         run: |
           python scripts/build_final.py
+          python scripts/build_finance_full.py
           git archive --format=zip --output=final/MA_NGUON_GVHD.zip HEAD scripts tests .github/workflows README.md requirements.txt
       - name: Xuất DATA FINAL và mã nguồn
         uses: actions/upload-artifact@v4
