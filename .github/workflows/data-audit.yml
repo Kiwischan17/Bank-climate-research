@@ -45,3 +45,14 @@ jobs:
           name: Bank-20-4files-${{ github.run_number }}-${{ github.run_id }}
           path: delivery/
           if-no-files-found: error
+
+      - name: Tạo DATA FINAL theo phương án đã chốt
+        run: |
+          python scripts/build_final.py
+          git archive --format=zip --output=final/MA_NGUON_GVHD.zip HEAD scripts tests .github/workflows README.md requirements.txt
+      - name: Xuất DATA FINAL và mã nguồn
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bank-20-final-${{ github.run_number }}-${{ github.run_id }}
+          path: final/
+          if-no-files-found: error

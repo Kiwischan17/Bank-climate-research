@@ -85,3 +85,20 @@ Khôi phục công thức dùng chung theo tọa độ ô chủ/ô đích, giữ
 
 ### Phương án chỉ dùng dữ liệu sẵn có
 `Panel_20` mới dùng ROA tài sản bình quân, lnZ trượt 3 năm, LLP đại diện, NPL gốc và các tỷ lệ tính lại; `Panel_kiem_toan_cu` giữ kết quả cũ. Không tra BCTC. NOTE ghi giả định đơn vị 2024, số dòng thiếu và phạm vi chưa xác minh. So sánh tại `So_sanh_Goc_Tinh_lai`.
+
+## DATA FINAL gửi GVHD (phương án đã chốt)
+
+Mã tạo bảng: [scripts/build_final.py](scripts/build_final.py). Sử dụng lại [scripts/finance_available.py](scripts/finance_available.py) và dữ liệu đã ghép, không thay đổi workbook nguồn. Biến trung gian chính `LLP_TA_proxy = Provision / Assets` được tính lại cho toàn mẫu (bao gồm OCB); `LLP_Loans_proxy` chỉ kiểm định độ vững. Chưa xác định tử số là chi phí hay số dư nên giữ nhãn proxy. Không tự điền thiếu hoặc rà soát BCTC; chưa có phơi nhiễm khí hậu. ROA bình quân, CAP cuối kỳ, SD mẫu trượt 3 năm; lnZ là log tự nhiên của Z dương. GDPG và CPI giữ để tham khảo, không đưa cùng đầy đủ FE năm.
+
+### Tái lập trên máy GVHD
+
+Cần Python 3.11, hai workbook nguồn tại `data/raw/finance.xlsx`, `data/raw/branches.xlsx`, chuỗi vĩ mô `data/reference/macro.csv`. Gói MA_NGUON_GVHD.zip chỉ chứa mã, kiểm thử và tài liệu, không chứa dữ liệu gốc; nếu gửi riêng gói mã, cần cung cấp thêm các tệp đầu vào được phép chia sẻ.
+
+```bash
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python scripts/pipeline_stages.py all
+python scripts/build_final.py
+```
+
+Đầu ra `final/DATA_FINAL_20_NGAN_HANG.xlsx`: Data_final, Do_vung, Theo_vung, Tu_dien. Actions xuất thêm gói mã tại artifact Bank-20-final-…; các bảng kiểm toán 4 file vẫn ở artifact riêng. Nhật ký FINAL_COUNTS và FINAL_SHA12 ghi số dòng và mã băm giá trị làm tròn 12 chữ số có nghĩa để đối chiếu kết quả, không phải mã băm toàn workbook. Chưa có mẫu hồi quy hoàn chỉnh; cần ghép khí hậu và thống nhất địa lý.
