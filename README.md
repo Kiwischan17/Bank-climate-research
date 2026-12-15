@@ -82,3 +82,6 @@ Artifact tên Bank-20-4files-<số lần chạy>-<mã lần chạy> chứa đún
 
 ### Sửa trích xuất công thức Excel
 Khôi phục công thức dùng chung theo tọa độ ô chủ/ô đích, giữ nguyên giá trị lưu trong nguồn. Hồ sơ công thức tại `03_Chi_tiet_tung_buoc.xlsx` → `01_Cong_thuc_goc`; bỏ hai cột công thức khỏi `04_Panel_day_du`, vẫn giữ toàn bộ chỉ tiêu gốc/tính lại. Kiểm tra không còn công thức trống `=` hoặc ô Excel kiểu lỗi/công thức hoạt động. Không thay đổi công thức tính các biến ứng viên.
+
+### Phương án chỉ dùng dữ liệu sẵn có
+`Panel_20` mới dùng ROA tài sản bình quân, lnZ trượt 3 năm, LLP đại diện, NPL gốc và các tỷ lệ tính lại; `Panel_kiem_toan_cu` giữ kết quả cũ. Không tra BCTC. NOTE ghi giả định đơn vị 2024, số dòng thiếu và phạm vi chưa xác minh. So sánh tại `So_sanh_Goc_Tinh_lai`.

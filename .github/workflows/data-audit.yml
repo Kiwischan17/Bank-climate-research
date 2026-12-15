@@ -37,6 +37,8 @@ jobs:
           cat outputs/00_DOC_TRUOC.md >> "$GITHUB_STEP_SUMMARY"
       - name: Xuất bốn file bảng trơn và NOTE
         run: python scripts/plain_delivery.py --run-id "$GITHUB_RUN_ID" --sha "$GITHUB_SHA"
+      - name: Tính lại tài chính từ số liệu hiện có
+        run: python scripts/finance_available.py
       - name: Xuất bộ kết quả gọn
         uses: actions/upload-artifact@v4
         with:
